@@ -10,7 +10,11 @@ A kennel management site for staff and dog owners. GitHub Pages hosts the static
 4. Kennel staff sign in, open **Dogs** or **Customers**, select **Attach with code**, and enter it.
 5. The dog appears in that kennel's workspace. Staff can edit the record, assign stay dates and a kennel number, and add care updates. The owner can see the linked profile and updates.
 
-Codes expire after seven days and work once. Select **Email code** to open a prefilled draft in your email app, then send it. KennelClub does not send these emails automatically. Generating a new code replaces the previous one. Each profile can currently be attached to one kennel.
+Codes expire after seven days and work once. In **Manage owners**, enter the owner's email and select **Email code** to send it through Resend. **Generate code to copy** remains available for manual sharing. Generating a new code replaces the previous one. Each profile can currently be attached to one kennel.
+
+### Resend setup
+
+In the KennelClub Supabase project's Edge Function secrets, set `KENNELCLUB_RESEND_API_KEY` to a Resend API key with sending permission and `KENNELCLUB_FROM_EMAIL` to a sender such as `KennelClub <codes@your-verified-domain.com>`. The sender domain must be verified in Resend. Keep the API key in Supabase secrets and out of the repository and browser code. The `send-owner-code` Edge Function sends owner sharing codes after checking the signed-in caller's access. Supabase Auth confirmation and password-reset emails use the project's separate Auth email configuration.
 
 ## Multiple owners per dog
 

@@ -119,6 +119,20 @@ window.kennelApi = async function(path, value) {
 
   const v=value || {};
 
+  if(path==='/api/email-owner-code'){
+    const {data:sessionData}=await supabase.auth.getSession();
+    if(!sessionData.session) throw new Error('Sign in to send a code.');
+    const {data,error}=await supabase.functions.invoke('send-owner-code',{
+      body:{id:v.id,email:v.email},
+      headers:{Authorization:'Bearer '+sessionData.session.access_token}
+    });
+    if(error){
+      const detail=await error.context?.json().catch(()=>null);
+      throw new Error(detail?.error || 'Email delivery could not be confirmed.');
+    }
+    if(!data?.sent) throw new Error('Email delivery could not be confirmed.');
+    return {sent:true};
+  }
   if(path==='/api/create-owner-code'){
     const code=unwrap(await supabase.rpc('kc_create_owner_code',{p_dog:v.id,p_email:v.email}));
     return {code};

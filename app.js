@@ -274,8 +274,8 @@ async function shareWithOwner(id){
    '<p class="muted">Each linked owner can view this dog and its care updates.</p>'+
    '<div class="owner-list">'+(owners.length?owners.map(o=>'<div class="detailrow"><strong>'+esc(o.email)+'</strong>'+(role==='Dog owner' && o.user_id===data.user.id?'':'<button class="link danger-link" data-remove-owner="'+esc(o.user_id)+'" data-owner-dog="'+esc(id)+'">Remove</button>')+'</div>').join(''):'<p class="muted">No owners linked yet.</p>')+'</div>'+
    '<form id="owner-code-form" data-id="'+esc(id)+'"><div class="formgrid" style="margin-top:18px"><label>Invite another owner by email<input name="email" type="email" required maxlength="254" value="'+esc(owners.length?'':dog.ownerEmail||'')+'"></label></div>'+
-   '<div id="owner-code-result" role="status"></div><div class="formactions"><button class="primary" type="submit">Generate owner code</button></div></form>'+
-   '<p class="muted smalltext">Generate a code for each owner, then copy it or open an email draft. Codes expire after 7 days and require the matching verified email.</p>');
+   '<div id="owner-code-result" role="status"></div><div class="formactions"><button class="secondary" type="submit" name="delivery" value="copy">Generate code to copy</button><button class="primary" type="submit" name="delivery" value="email">Email code</button></div></form>'+
+   '<p class="muted smalltext">Codes expire after 7 days and require the matching verified email.</p>');
  }catch(err){toast(err.message)}
 }
 function ownerEmailDraft(email,code,siteUrl=location.origin+location.pathname){
@@ -286,17 +286,24 @@ function ownerEmailDraft(email,code,siteUrl=location.origin+location.pathname){
 document.addEventListener('submit',async e=>{
  const form=e.target;if(form.id!=='owner-code-form')return;
  e.preventDefault();
- const button=form.querySelector('button[type=submit]'),result=document.getElementById('owner-code-result');
- button.disabled=true;
+ const buttons=[...form.querySelectorAll('button[type=submit]')],result=document.getElementById('owner-code-result');
+ const delivery=e.submitter?.value || 'email';
+ buttons.forEach(button=>button.disabled=true);
+ result.textContent='';
  try{
   const email=form.elements.email.value.trim();
+  if(delivery==='email'){
+   await api('/api/email-owner-code',{id:form.dataset.id,email});
+   result.textContent='Code sent to '+email+'. Ask the owner to check their inbox and spam folder.';
+   return;
+  }
   const {code}=await api('/api/create-owner-code',{id:form.dataset.id,email});
   result.innerHTML='<div class="formgrid" style="margin-top:12px"><label>Owner code<input id="share-code" readonly value="'+esc(code)+'"></label></div>'+
    '<div class="care-actions"><button type="button" class="link" data-action="copy-share">Copy code</button>'+
    '<a class="link" href="'+esc(ownerEmailDraft(email,code))+'">Email code</a></div>'+
    '<p class="muted smalltext">Email code opens a draft in your email app. Send the draft to deliver the code.</p>';
  }catch(err){result.textContent=err.message}
- finally{button.disabled=false}
+ finally{buttons.forEach(button=>button.disabled=false)}
 });
 function confirmRemoveOwner(dog,user){
  modal('Remove owner access','<p>Remove this owner’s access to the dog and its care updates?</p>'+
