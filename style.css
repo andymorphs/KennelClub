@@ -60,3 +60,49 @@
 .sidebar{height:calc(100vh - 44px)}
 
 @media(max-width:760px){.authvisual{min-height:190px}}
+
+/* Phone layouts */
+@media(max-width:760px){
+  #app{min-width:0}
+  .authpage{
+    min-height:calc(100vh - 44px);
+    min-height:calc(100dvh - 44px);
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:clamp(105px,20dvh,160px) 1fr;
+  }
+  .authvisual{min-height:0;padding:16px max(20px,env(safe-area-inset-left));background-position:center 32%}
+  .authform{min-width:0;align-content:start;padding:25px max(20px,env(safe-area-inset-left)) 28px}
+  .authinner{width:min(390px,100%);min-width:0}
+  .authinner h1{font-size:clamp(30px,8vw,38px);letter-spacing:-1.2px}
+  .authinner .link{display:flex;width:fit-content;text-align:left;white-space:normal}
+  .formgrid input,.formgrid select,.formgrid textarea,.field,.search{font-size:16px;min-width:0;max-width:100%}
+  .formgrid{min-width:0}
+  .sidebar{height:100vh;height:100dvh;overflow-y:auto;padding-bottom:max(18px,env(safe-area-inset-bottom))}
+  .shell{min-height:calc(100dvh - 44px)}
+  .main,.content,.topbar,.heading>div,.lower>*,.doggrid>*{min-width:0}
+  .content{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+  .topbar{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+  .modalshade{padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+  .modal{width:min(490px,100%);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);padding:18px;overscroll-behavior:contain}
+  .modal.media-modal{width:min(760px,100%)}
+  .modal h2,.detailrow,.panel,.workspace{overflow-wrap:anywhere}
+  .tablewrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .formactions .primary,.formactions .secondary,.formactions .danger-button{white-space:normal;max-width:100%}
+}
+@media(max-width:620px){
+  .heading>.formactions{justify-content:flex-start;margin-top:0}
+  .heading .primary,.heading .secondary{white-space:normal}
+  .toolbar .search{flex-basis:100%;width:100%}
+  .stats,.doggrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sectionhead{flex-wrap:wrap}
+  .activity{flex-wrap:wrap}
+  .activity .time{margin-left:0}
+  .media-grid{grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr))}
+}
+@media(max-width:360px){
+  .doggrid{grid-template-columns:minmax(0,1fr)}
+  .photo{height:42vw}
+  .authform{padding-left:16px;padding-right:16px}
+  .stat{padding:11px}
+  .stat-name{font-size:13px}
+}
