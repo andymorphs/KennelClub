@@ -1,13 +1,23 @@
 # KennelClub
 
-Kennel management for staff and dog owners. The static site is deployed with GitHub Pages and uses Supabase Auth and Postgres.
+A kennel management site for staff and dog owners. GitHub Pages hosts the static site, and Supabase provides authentication and Postgres.
+
+## Customer workflow
+
+1. Select **Create a customer account** on the sign-in screen, then confirm the email address.
+2. Open **My dogs** and select **Add my dog**. The profile is private.
+3. Open the dog and select **Generate share code**. Give the code to the kennel.
+4. Kennel staff sign in, open **Dogs** or **Customers**, select **Attach with code**, and enter it.
+5. The dog appears in that kennel's workspace. Staff can edit the record, assign stay dates and a kennel number, and add care updates. The owner can see the linked profile and updates.
+
+Codes expire after seven days and work once. Generating a new code replaces the previous one. Each profile can currently be attached to one kennel.
 
 ## Access model
 
-- Kennel staff manage dogs, stays, care updates, settings and customer invitations.
-- Customers see only the dogs linked to their verified account and those dogs’ care updates.
-- Postgres row-level security enforces access. The browser cannot grant itself a staff role.
-- This installation serves one kennel. Multi-kennel tenancy would require additional membership and tenant policies.
+- Staff see records belonging to their assigned kennel.
+- Customers see their own profiles and associated care updates.
+- Unshared customer profiles are invisible to staff. Postgres row-level security and checked functions enforce these boundaries.
+- Customers cannot grant themselves staff access. Staff membership is managed by an administrator.
 
 ## Local preview
 
@@ -19,31 +29,41 @@ Use Node.js 22 or later.
 
 Open http://127.0.0.1:3000. The app connects to the configured Supabase project.
 
-## Staff setup
+## Set up staff
 
-1. In the Supabase dashboard, create or invite the intended staff user under Authentication → Users. Use a verified email and let the user set their password.
-2. In the SQL editor, grant that specific verified user staff access. Replace the example email before running:
+Create or invite the intended staff user in Supabase Authentication and ensure their email is verified. To assign them to the original kennel, run the following in the SQL editor after replacing the example email.
 
-       insert into kennelclub_private.staff (user_id)
-       select id from auth.users
-       where lower(email) = 'replace-with-staff-email@example.com'
-         and email_confirmed_at is not null
-       on conflict do nothing;
+    insert into kennelclub_private.staff (user_id)
+    select id from auth.users
+    where lower(email) = 'replace-with-staff-email@example.com'
+      and email_confirmed_at is not null
+    on conflict (user_id) do nothing;
 
-   Check that the statement inserted one row. Existing Auth users are not automatically granted staff access.
-3. Sign in, add a dog with the customer’s email, then create an invitation under Customers. Share the private invitation link with that customer. It expires after 48 hours.
-4. Customers open the link, create or sign into their account, and verify their email. The invitation links the verified account to its dogs.
+To onboard another kennel, create a row in kennelclub_private.kennels and assign verified staff to its ID. Replace the placeholders before running.
+
+    insert into kennelclub_private.kennels (name) values ('New kennel');
+
+    insert into kennelclub_private.staff (user_id, kennel_id)
+    select u.id, k.id from auth.users u
+    cross join kennelclub_private.kennels k
+    where lower(u.email) = 'staff@example.com'
+      and u.email_confirmed_at is not null
+      and k.id = 'replace-with-kennel-uuid'::uuid
+    on conflict (user_id) do nothing;
+
+Each staff account belongs to one kennel. Check that the intended membership row was inserted. Existing staff can be reassigned by an administrator in SQL.
 
 ## GitHub Pages
 
-The workflow in `.github/workflows/pages.yml` builds and deploys on pushes to main. In repository Settings → Pages, choose **GitHub Actions** as the source. Pages availability for private repositories depends on the GitHub plan.
+The workflow in .github/workflows/pages.yml builds and deploys on pushes to main. Set the repository Pages source to **GitHub Actions**.
 
-The Pages callback https://andymorphs.github.io/KennelClub/ is in the Supabase Auth redirect allowlist. Email confirmation uses PKCE, so open the confirmation link in the same browser used to sign up. The invitation is retained in that browser until accepted. Add the local preview URL separately if needed. Keep email confirmation enabled and configure a production SMTP provider for reliable verification emails.
+The Pages callback https://andymorphs.github.io/KennelClub/ is in the Supabase Auth redirect allowlist. Add the local preview URL separately if needed. Email confirmation uses the Supabase browser session flow. For older invitation links, reopen the invitation in the browser where you sign in if it was lost. Keep email confirmation enabled and configure a production SMTP provider for reliable delivery.
 
-## Database
+## Database and security
 
-The SQL migrations in `supabase/migrations` create only KennelClub-prefixed tables and a private authorization schema. They have been applied to the selected Supabase project. Review migration history before applying them to another project. Staff membership is administered through the SQL editor.
+The migrations in supabase/migrations have been applied to the selected Supabase project. Review them before applying to another project. Existing records were assigned to the original kennel during the isolation migration.
 
-The client uses a publishable Supabase key. Never commit a service-role key, database password, or personal access token. Dog photos are resized and stored in protected rows. For larger deployments, use a private Supabase Storage bucket with matching access policies.
+The client uses a publishable Supabase key. Never commit a service-role key, database password, or personal access token. Photos are resized and stored in protected rows. For larger deployments, use private Supabase Storage with matching access policies.
 
-Before production use, verify staff and customer access with separate test accounts, configure Auth rate limits and email delivery, and review backup and retention settings.
+Before production use, verify the complete email and login experience with separate test accounts, configure Auth rate limits and email delivery, and review backup and retention settings.
+
