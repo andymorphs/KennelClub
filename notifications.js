@@ -93,7 +93,7 @@ function openNotifications(){
    (n.read_at?'':' · Unread')+'</small></button>').join(''):'<p class="muted">No care notifications yet.</p>')+'</div>'+
   (kcUnread?'<button type="button" class="link" data-notices-read>Mark all as read</button>':'')+
   '<section class="profile-updates"><h3>Push notifications</h3><p class="muted smalltext" id="push-status" role="status">Checking this device…</p>'+
-  '<div class="formactions"><button type="button" class="secondary" data-push-enable>Enable push</button>'+
+  '<div class="formactions"><button type="button" class="secondary" data-install-trigger>Add to Home Screen</button><button type="button" class="secondary" data-push-enable>Enable push</button>'+
   '<button type="button" class="secondary" data-push-disable>Disable push</button></div></section>');
  pushStatus().then(s=>{const el=document.getElementById('push-status');if(el)el.textContent=s}).catch(()=>{
   const el=document.getElementById('push-status');if(el)el.textContent='Could not check push status.';

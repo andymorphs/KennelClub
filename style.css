@@ -116,3 +116,12 @@
 .notice-item.unread{background:var(--soft);border-color:#c7dcbf}
 .notice-item small{color:var(--muted)}
 @media(max-width:620px){.topbar:has(.notification-bell)>.badge{display:none}}
+.site-footer{flex-wrap:wrap;padding:8px 14px}
+.install-link{margin-left:10px;text-decoration:underline;text-underline-offset:3px}
+.app-installed [data-install-trigger]{display:none}
+.install-steps{padding-left:22px;line-height:1.6;margin:12px 0;color:var(--ink)}
+.header-install{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:white;color:var(--green);font-size:12px;font-weight:650;margin-left:auto;white-space:nowrap}
+.header-install:hover{background:var(--soft)}
+.header-install svg{width:18px;height:18px;flex-shrink:0}
+.topbar .header-install + .notification-bell{margin-left:0}
+@media(max-width:620px){.header-install span{display:none}.header-install{width:36px;padding:7px}}

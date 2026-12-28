@@ -1,5 +1,9 @@
 # KennelClub
 
+## Installing the app
+
+Select **Add to Home Screen** in the header or footer. Browsers that support a native install prompt will show it. Other browsers show device-specific instructions. On iPhone and iPad, open KennelClub in Safari and use **Share → Add to Home Screen**. The button is hidden when running as an installed app.
+
 ## Care notifications
 
 Dog owners see a notification bell for new kennel care updates. Open the bell and select **Enable push** to opt in on that device. On iPhone or iPad, use Safari's **Share → Add to Home Screen**, open KennelClub from the Home Screen, then enable push. Android and desktop browsers can use their browser's install option where available.
