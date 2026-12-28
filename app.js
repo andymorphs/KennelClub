@@ -235,8 +235,8 @@ function dogDetail(id){
    (recent.length?'<button class="link" data-care-dog="'+esc(id)+'">View all updates</button>':'')+'</section>';
 
  modal(d.name,(d.photo?'<img class="detailphoto" src="'+photo(d)+'" alt="Portrait of '+esc(d.name)+'">':'')+badge(d.kennelLinked===false?'Private':d.status)+'<p class="subtitle">'+esc(d.breed)+'</p><div style="margin:12px 0">'+(d.kennelLinked===false?[['Owner',d.owner],['Sharing','Private until shared']]:[['Owner',d.owner],['Kennel',d.kennel||'Unassigned'],['Check-in',fmt(d.start,{month:'short',day:'numeric',year:'numeric'})],['Check-out',fmt(d.end,{month:'short',day:'numeric',year:'numeric'})]]).map(([k,v])=>'<div class="detailrow"><span>'+k+'</span><strong>'+esc(v)+'</strong></div>').join('')+'</div><h3>Care instructions</h3><p class="muted" style="margin-top:6px">'+esc(d.notes||'No instructions added.')+'</p>'+updates+'<div class="formactions"><button class="secondary" '+(staff?'data-gallery="'+d.id+'">Photos &amp; videos':'data-care-dog="'+d.id+'">Kennel updates')+'</button>'+((staff||d.primaryOwnerId===data.user.id)?'<button class="secondary" data-share-owner="'+d.id+'">Manage owners</button>':'')+(staff?'<button class="secondary" data-add-media="'+d.id+'">Add photos or videos</button><button class="secondary" data-edit="'+d.id+'">'+icon('edit')+' Edit</button><button class="primary" data-log="'+d.id+'">'+icon('plus')+' Care update</button>'+(d.status!=='Checked out'?'<button class="secondary" data-status="'+d.id+'">'+(d.status==='Booked'?'Check in':'Check out')+'</button>':''):(d.kennelLinked===false?(d.primaryOwnerId===data.user.id?'<button class="primary" data-share="'+d.id+'">Generate kennel code</button>':'<span class="muted">Private shared profile</span>'):'<span class="muted">Attached to kennel</span>'))+'</div>');
+ document.querySelector('.modal')?.insertAdjacentHTML('beforeend',ownerRecordSection(d,staff));
  hydrateCareMedia();
-
 }
 
 let galleryState=null;

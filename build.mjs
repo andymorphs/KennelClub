@@ -7,6 +7,6 @@ await build({entryPoints:['src/supabase-adapter.js'],bundle:true,platform:'brows
 const {version}=JSON.parse(await readFile('package.json','utf8'));
 const html=await readFile('index.html','utf8');
 await writeFile('dist/index.html',html.replace('__SITE_VERSION__',version));
-for (const file of ['style.css','app.js','auth.js']) await copyFile(file,'dist/'+file);
+for (const file of ['style.css','app.js','auth.js','owner-records.js']) await copyFile(file,'dist/'+file);
 await cp('assets','dist/assets',{recursive:true});
 console.log('Static site built in dist/');

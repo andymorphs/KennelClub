@@ -1,5 +1,11 @@
 # KennelClub
 
+## Owner control and records
+
+Open a dog in **My dogs** to add photos from a camera or device and record vaccinations, including the date given, next due date, vet or clinic, notes and an optional PDF or image. Linked owners can manage these records. The current kennel can view them while the dog is attached.
+
+The primary owner can choose **Remove from kennel** or **Move kennels**. Moving removes the current kennel's access and generates a one-time code for the new kennel to enter under **Attach with code**. Owner records and previous care history remain available to the owners. The receiving kennel cannot see the previous kennel's care updates.
+
 A kennel management site for staff and dog owners. GitHub Pages hosts the static site, and Supabase provides authentication and Postgres.
 
 ## Customer workflow

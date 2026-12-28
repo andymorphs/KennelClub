@@ -119,6 +119,55 @@ window.kennelApi = async function(path, value) {
 
   const v=value || {};
 
+  if(path==='/api/detach-dog'){
+    unwrap(await supabase.rpc('kc_detach_dog',{p_dog:v.id}));
+    return {ok:true};
+  }
+  if(path==='/api/owner-record-save'){
+    const fields={title:v.title,given_on:v.given||null,due_on:v.due||null,
+      veterinarian:v.vet||'',notes:v.notes||''};
+    if(v.id){
+      const rows=unwrap(await supabase.from('kc_owner_records').update(fields).eq('id',v.id).select('id'));
+      if(!rows.length)throw new Error('Record could not be updated.');
+      return {id:v.id};
+    }
+    let path=null;
+    const file=v.file;
+    if(file?.size){
+      const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'}[file.type];
+      if(!ext || (v.kind==='photo' && ext==='pdf') || file.size>10485760)
+        throw new Error('Choose a supported image or PDF up to 10 MB.');
+      path=v.dog+'/'+crypto.randomUUID()+'.'+ext;
+      unwrap(await supabase.storage.from('kennelclub-owner-records').upload(path,file,{contentType:file.type,upsert:false}));
+    }
+    try{
+      const row=unwrap(await supabase.from('kc_owner_records').insert({
+        dog_id:v.dog,kind:v.kind,...fields,attachment_path:path
+      }).select('id').single());
+      return {id:row.id};
+    }catch(err){
+      if(path)await supabase.storage.from('kennelclub-owner-records').remove([path]);
+      throw err;
+    }
+  }
+  if(path==='/api/owner-record-delete'){
+    const rows=unwrap(await supabase.from('kc_owner_records').delete().eq('id',v.id).select('id,attachment_path'));
+    if(!rows.length)throw new Error('Record could not be deleted.');
+    if(rows[0].attachment_path){
+      const removed=await supabase.storage.from('kennelclub-owner-records').remove([rows[0].attachment_path]);
+      if(removed.error)return {ok:true,cleanupPending:true};
+    }
+    return {ok:true};
+  }
+  if(path==='/api/owner-record-urls'){
+    const paths=Array.from(new Set(v.paths||[]));
+    const urls={};
+    for(let i=0;i<paths.length;i+=100){
+      const rows=unwrap(await supabase.storage.from('kennelclub-owner-records').createSignedUrls(paths.slice(i,i+100),3600));
+      for(const row of rows)if(row.signedUrl)urls[row.path]=row.signedUrl;
+    }
+    return {urls};
+  }
   if(path==='/api/email-owner-code'){
     const {data:sessionData}=await supabase.auth.getSession();
     if(!sessionData.session) throw new Error('Sign in to send a code.');
@@ -277,13 +326,14 @@ window.kennelApi = async function(path, value) {
 
     if (!user?.role) throw new Error('This account has no kennel access.');
 
-    const [dogs,logs,settings]=await Promise.all([
+    const [dogs,logs,settings,records]=await Promise.all([
 
       supabase.from('kc_dogs').select('*').order('name'),
 
       supabase.from('kc_logs').select('*,kc_log_media(object_path)').order('created_at',{ascending:false}),
 
-      supabase.rpc('kc_kennel_name')
+      supabase.rpc('kc_kennel_name'),
+      supabase.from('kc_owner_records').select('*').order('created_at',{ascending:false})
 
     ]);
 
@@ -291,7 +341,7 @@ window.kennelApi = async function(path, value) {
 
       logs:unwrap(logs).map(l=>({id:l.id,dog:l.dog_id,type:l.type,note:l.note,at:l.created_at,media:(l.kc_log_media||[]).map(m=>m.object_path)})),
 
-      name:unwrap(settings) };
+      records:unwrap(records), name:unwrap(settings) };
 
   }
 
