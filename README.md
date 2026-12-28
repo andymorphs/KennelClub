@@ -10,7 +10,7 @@ A kennel management site for staff and dog owners. GitHub Pages hosts the static
 4. Kennel staff sign in, open **Dogs** or **Customers**, select **Attach with code**, and enter it.
 5. The dog appears in that kennel's workspace. Staff can edit the record, assign stay dates and a kennel number, and add care updates. The owner can see the linked profile and updates.
 
-Codes expire after seven days and work once. Generating a new code replaces the previous one. Each profile can currently be attached to one kennel.
+Codes expire after seven days and work once. Select **Email code** to open a prefilled draft in your email app, then send it. KennelClub does not send these emails automatically. Generating a new code replaces the previous one. Each profile can currently be attached to one kennel.
 
 ## Multiple owners per dog
 

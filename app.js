@@ -275,8 +275,13 @@ async function shareWithOwner(id){
    '<div class="owner-list">'+(owners.length?owners.map(o=>'<div class="detailrow"><strong>'+esc(o.email)+'</strong>'+(role==='Dog owner' && o.user_id===data.user.id?'':'<button class="link danger-link" data-remove-owner="'+esc(o.user_id)+'" data-owner-dog="'+esc(id)+'">Remove</button>')+'</div>').join(''):'<p class="muted">No owners linked yet.</p>')+'</div>'+
    '<form id="owner-code-form" data-id="'+esc(id)+'"><div class="formgrid" style="margin-top:18px"><label>Invite another owner by email<input name="email" type="email" required maxlength="254" value="'+esc(owners.length?'':dog.ownerEmail||'')+'"></label></div>'+
    '<div id="owner-code-result" role="status"></div><div class="formactions"><button class="primary" type="submit">Generate owner code</button></div></form>'+
-   '<p class="muted smalltext">Give each owner their own code. Codes expire after 7 days and require the matching verified email.</p>');
+   '<p class="muted smalltext">Generate a code for each owner, then copy it or open an email draft. Codes expire after 7 days and require the matching verified email.</p>');
  }catch(err){toast(err.message)}
+}
+function ownerEmailDraft(email,code,siteUrl=location.origin+location.pathname){
+ const subject='KennelClub dog access code';
+ const body='Hello,\n\nYour KennelClub sharing code is '+code+'.\n\nSign in at '+siteUrl+' with this email address, then select Enter sharing code. The code expires in 7 days.\n';
+ return 'mailto:'+encodeURIComponent(email).replace(/%40/g,'@')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
 }
 document.addEventListener('submit',async e=>{
  const form=e.target;if(form.id!=='owner-code-form')return;
@@ -284,9 +289,12 @@ document.addEventListener('submit',async e=>{
  const button=form.querySelector('button[type=submit]'),result=document.getElementById('owner-code-result');
  button.disabled=true;
  try{
-  const {code}=await api('/api/create-owner-code',{id:form.dataset.id,email:form.elements.email.value});
+  const email=form.elements.email.value.trim();
+  const {code}=await api('/api/create-owner-code',{id:form.dataset.id,email});
   result.innerHTML='<div class="formgrid" style="margin-top:12px"><label>Owner code<input id="share-code" readonly value="'+esc(code)+'"></label></div>'+
-   '<button type="button" class="link" data-action="copy-share">Copy code</button>';
+   '<div class="care-actions"><button type="button" class="link" data-action="copy-share">Copy code</button>'+
+   '<a class="link" href="'+esc(ownerEmailDraft(email,code))+'">Email code</a></div>'+
+   '<p class="muted smalltext">Email code opens a draft in your email app. Send the draft to deliver the code.</p>';
  }catch(err){result.textContent=err.message}
  finally{button.disabled=false}
 });

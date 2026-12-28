@@ -55,3 +55,12 @@ test('primary owners can manage co-owners while secondary owners cannot',()=>{
  vm.runInContext("data.user.id='user-b';dogDetail('dog-1')",context);
  assert.doesNotMatch(overlay.innerHTML,/Manage owners/);
 });
+
+test('owner email draft includes the recipient and code',()=>{
+ const {context}=setup();
+ const draft=vm.runInContext("ownerEmailDraft('owner@example.com','ABCDE-12345','https://example.test/KennelClub/')",context);
+ assert.match(draft,/^mailto:owner@example.com\?/);
+ const url=new URL(draft);
+ assert.match(url.searchParams.get('body'),/ABCDE-12345/);
+ assert.match(url.searchParams.get('body'),/Enter sharing code/);
+});
