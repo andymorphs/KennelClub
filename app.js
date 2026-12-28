@@ -56,7 +56,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
 const pics=['buddy','luna','maple','charlie'];
 
-let data=null, page='Overview', role='Kennel staff', ownerId='', query='', filter='All', menuOpen=false;
+let data=null, page='Overview', role='Kennel staff', ownerId='', query='', filter='All', menuOpen=false, careDogFilter='';
 
 async function refresh(){
 
@@ -94,12 +94,13 @@ function render(){
 
  const staff=role==='Kennel staff';
 
- const items=staff?navItems:[['Overview','grid'],['My dogs','paw'],['My stays','calendar'],['Care updates','log']];
+ const items=staff?navItems:[['Overview','grid'],['My dogs','paw'],['My stays','calendar'],['Kennel updates','log']];
 
  const title=staff?'Kennel workspace':'Customer portal';
 
- document.getElementById('app').innerHTML='<div class="shell"><aside class="sidebar '+(menuOpen?'open':'')+'"><div class="brand"><div class="brandmark">'+icon('paw')+'</div><div class="brandname">Kennel<span>Club</span></div><button class="menuclose" data-action="menu">'+icon('close')+'</button></div><div class="navlabel">'+(staff?'KENNEL STAFF':'CUSTOMER PORTAL')+'</div><nav class="nav">'+items.map(([n,i])=>'<button data-page="'+n+'" class="'+(page===n?'active':'')+'">'+icon(i)+n+'</button>').join('')+'</nav><div class="sidebottom">'+(staff?'<button data-page="Settings">'+icon('settings')+'Settings</button>':'')+'<button data-action="logout">'+icon('out')+'Sign out</button><div class="workspace"><div class="avatar">'+esc(data.user.name.slice(0,2).toUpperCase())+'</div><div><strong>'+esc(data.user.name)+'</strong><small>'+title+'</small></div></div></div></aside><main class="main"><header class="topbar"><div class="crumb"><button class="iconbtn mobilemenu" data-action="menu" aria-label="Open menu">'+icon('menu')+'</button><span class="crumbroot">'+title+'</span><span class="chev">'+icon('chevron')+'</span><b>'+esc(page)+'</b></div><span class="badge">'+(staff?'Staff account':'Customer account')+'</span></header><div class="content">'+(page==='Overview'?overview():['Dogs','My dogs'].includes(page)?dogsPage():['Stays','My stays'].includes(page)?staysPage():['Care log','Care updates'].includes(page)?logPage():page==='Customers'?customersPage():settingsPage())+'</div></main></div>';
+ document.getElementById('app').innerHTML='<div class="shell"><aside class="sidebar '+(menuOpen?'open':'')+'"><div class="brand"><div class="brandmark">'+icon('paw')+'</div><div class="brandname">Kennel<span>Club</span></div><button class="menuclose" data-action="menu">'+icon('close')+'</button></div><div class="navlabel">'+(staff?'KENNEL STAFF':'CUSTOMER PORTAL')+'</div><nav class="nav">'+items.map(([n,i])=>'<button data-page="'+n+'" class="'+(page===n?'active':'')+'">'+icon(i)+n+'</button>').join('')+'</nav><div class="sidebottom">'+(staff?'<button data-page="Settings">'+icon('settings')+'Settings</button>':'')+'<button data-action="logout">'+icon('out')+'Sign out</button><div class="workspace"><div class="avatar">'+esc(data.user.name.slice(0,2).toUpperCase())+'</div><div><strong>'+esc(data.user.name)+'</strong><small>'+title+'</small></div></div></div></aside><main class="main"><header class="topbar"><div class="crumb"><button class="iconbtn mobilemenu" data-action="menu" aria-label="Open menu">'+icon('menu')+'</button><span class="crumbroot">'+title+'</span><span class="chev">'+icon('chevron')+'</span><b>'+esc(page)+'</b></div><span class="badge">'+(staff?'Staff account':'Customer account')+'</span></header><div class="content">'+(page==='Overview'?overview():['Dogs','My dogs'].includes(page)?dogsPage():['Stays','My stays'].includes(page)?staysPage():['Care log','Kennel updates'].includes(page)?logPage():page==='Customers'?customersPage():settingsPage())+'</div></main></div>';
 
+ hydrateCareMedia();
 }
 
 function heading(title,sub,actions='',ey=''){return '<div class="heading"><div>'+(ey?'<div class="eyebrow">'+esc(ey)+'</div>':'')+'<h1>'+esc(title)+'</h1><p class="subtitle">'+esc(sub)+'</p></div>'+actions+'</div>'}
@@ -108,8 +109,30 @@ function stat(ic,n,label,note){return '<div class="stat"><div class="stat-top"><
 
 function dogCard(d){return '<button class="dogcard" data-dog="'+esc(d.id)+'"><div class="photo">'+(d.photo?'<img src="'+photo(d)+'" alt="Portrait of '+esc(d.name)+'">':'<div style="height:100%;display:grid;place-items:center;color:#52745c">'+icon('paw')+'</div>')+badge(d.kennelLinked===false?'Private':d.status)+'</div><div class="doginfo"><div class="dogname">'+esc(d.name)+'</div><div class="breed">'+esc(d.breed)+'</div><div class="cardfoot">'+icon('pin')+' '+(d.kennelLinked===false?'Private profile':d.kennel?'Kennel '+esc(d.kennel):'No kennel assigned')+'</div></div></button>'}
 
-function activity(l){let d=dogBy(l.dog);return '<div class="activity"><div class="activity-icon">'+icon(({Meal:'meal',Walk:'walk','Check-in':'in','Check-out':'out','Care note':'heart'})[l.type]||'log')+'</div><div><strong>'+esc(l.type)+' · '+esc(d?.name||'Dog')+'</strong><p>'+esc(l.note)+'</p></div><span class="time">'+(l.at.slice(0,10)===day()?timeFmt(l.at):fmt(l.at.slice(0,10)))+'</span></div>'}
+function activity(l){let d=dogBy(l.dog);return '<div class="activity"><div class="activity-icon">'+icon(({Meal:'meal',Walk:'walk','Check-in':'in','Check-out':'out','Care note':'heart'})[l.type]||'log')+'</div><div><strong>'+esc(l.type)+' · '+esc(d?.name||'Dog')+'</strong><p>'+esc(l.note)+'</p>'+(l.media?.length?'<div class="care-attachments" data-care-log="'+esc(l.id)+'"></div>':'')+'</div><span class="time">'+(l.at.slice(0,10)===day()?timeFmt(l.at):fmt(l.at.slice(0,10)))+'</span></div>'}
 
+async function hydrateCareMedia(){
+ const nodes=Array.from(document.querySelectorAll('[data-care-log]'));
+ const paths=[...new Set(nodes.flatMap(el=>data.logs.find(l=>l.id===el.dataset.careLog)?.media||[]))];
+ if(!paths.length)return;
+ const urls=new Map();
+ try{
+  for(let i=0;i<paths.length;i+=100){
+   const result=await api('/api/media-sign',{paths:paths.slice(i,i+100)});
+   for(const item of result.urls)if(item.signedUrl)urls.set(item.path,item.signedUrl);
+  }
+  for(const el of nodes){
+   if(!el.isConnected)continue;
+   const log=data.logs.find(l=>l.id===el.dataset.careLog);
+   el.innerHTML=(log?.media||[]).map(path=>{
+    const url=urls.get(path);if(!url)return '';
+    return /[.](mp4|mov|webm)$/.test(path)
+      ?'<video controls playsinline preload="metadata" src="'+esc(url)+'"></video>'
+      :'<img loading="lazy" src="'+esc(url)+'" alt="Care update photo">';
+   }).join('');
+  }
+ }catch{for(const el of nodes)if(el.isConnected)el.textContent='Attachments could not be loaded.'}
+}
 function overview(){
 
  const dogs=visibleDogs(),inc=dogs.filter(d=>d.status==='In care'),logs=visibleLogs(),arr=dogs.filter(d=>d.status!=='Checked out'&&d.start===day()),dep=inc.filter(d=>d.end===day());
@@ -126,7 +149,7 @@ function overview(){
 
  '<div class="sectionhead"><h2>Dogs in care</h2><button class="link" data-page="' +(role==='Kennel staff'?'Dogs':'My dogs')+'">View all dogs '+icon('arrow')+'</button></div><div class="doggrid">'+(inc.length?inc.slice(0,4).map(dogCard).join(''):'<div class="empty">No dogs currently checked in.</div>')+'</div>'+
 
- '<div class="lower"><section class="panel"><div class="sectionhead"><h2>Recent care activity</h2><button class="link smalltext" data-page="' +(role==='Kennel staff'?'Care log':'Care updates')+'">View log '+icon('arrow')+'</button></div>'+(logs.slice(0,4).map(activity).join('')||'<p class="muted">No care updates yet.</p>')+'</section><section class="panel"><div class="sectionhead"><h2>Upcoming arrivals</h2></div>'+(upcoming.slice(0,3).map(d=>'<div class="schedule"><div class="datebox"><b>'+fmt(d.start,{day:'numeric'})+'</b><small>'+fmt(d.start,{month:'short'})+'</small></div><div><strong>'+esc(d.name)+'</strong><p>'+esc(d.breed)+' · '+esc(d.owner)+'</p></div></div>').join('')||'<p class="muted">No upcoming arrivals.</p>')+'<button class="link smalltext" data-page="' +(role==='Kennel staff'?'Stays':'My stays')+'">View stays '+icon('arrow')+'</button></section></div>';
+ '<div class="lower"><section class="panel"><div class="sectionhead"><h2>Recent care activity</h2><button class="link smalltext" data-page="' +(role==='Kennel staff'?'Care log':'Kennel updates')+'">View log '+icon('arrow')+'</button></div>'+(logs.slice(0,4).map(activity).join('')||'<p class="muted">No care updates yet.</p>')+'</section><section class="panel"><div class="sectionhead"><h2>Upcoming arrivals</h2></div>'+(upcoming.slice(0,3).map(d=>'<div class="schedule"><div class="datebox"><b>'+fmt(d.start,{day:'numeric'})+'</b><small>'+fmt(d.start,{month:'short'})+'</small></div><div><strong>'+esc(d.name)+'</strong><p>'+esc(d.breed)+' · '+esc(d.owner)+'</p></div></div>').join('')||'<p class="muted">No upcoming arrivals.</p>')+'<button class="link smalltext" data-page="' +(role==='Kennel staff'?'Stays':'My stays')+'">View stays '+icon('arrow')+'</button></section></div>';
 
 }
 
@@ -138,7 +161,13 @@ function dogResults(){let list=visibleDogs().filter(d=>(filter==='All'||d.status
 
 function staysPage(){let dogs=visibleDogs().filter(d=>d.kennelLinked!==false).slice().sort((a,b)=>a.start.localeCompare(b.start));return heading('Stays','Track check-ins, check-outs, and scheduled stays.',role==='Kennel staff'?btn('Add dog','plus','add-dog'):'')+(role==='Dog owner'?ownerPicker():'')+'<div class="tablewrap"><table><thead><tr><th>Dog</th><th>Check-in</th><th>Check-out</th><th>Kennel</th><th>Status</th><th></th></tr></thead><tbody>'+dogs.map(d=>'<tr><td><strong>'+esc(d.name)+'</strong></td><td>'+fmt(d.start)+'</td><td>'+fmt(d.end)+'</td><td>'+esc(d.kennel||'—')+'</td><td>'+badge(d.status)+'</td><td><button class="link" data-dog="'+d.id+'">Details '+icon('arrow')+'</button></td></tr>').join('')+'</tbody></table></div>'}
 
-function logPage(){return heading('Care log','A chronological record of meals, walks, and care notes.',role==='Kennel staff'?btn('Add update','plus','add-log'):'')+(role==='Dog owner'?ownerPicker():'')+'<section class="panel">'+(visibleLogs().map(activity).join('')||'<p class="muted">No updates yet.</p>')+'</section>'}
+function logPage(){
+ const staff=role==='Kennel staff', dog=careDogFilter?dogBy(careDogFilter):null;
+ const logs=visibleLogs().filter(l=>!dog||l.dog===dog.id);
+ return heading(staff?'Care log':'Kennel updates',dog?'Updates for '+dog.name:'A chronological record of care updates.',staff?btn('Add update','plus','add-log'):'')+
+ (dog?'<button class="link" data-action="clear-care-filter">View all updates</button>':'')+
+ '<section class="panel">'+(logs.map(activity).join('')||'<p class="muted">No updates yet.</p>')+'</section>';
+}
 
 function customersPage(){
 
@@ -150,7 +179,8 @@ function customersPage(){
 
 function settingsPage(){return heading('Settings','Manage your kennel workspace.')+'<section class="panel"><h2>Workspace details</h2><form id="settings-form" class="formgrid" style="margin-top:16px"><label>Kennel name<input name="name" required value="'+esc(data.name)+'" '+(role!=='Kennel staff'?'disabled':'')+'></label>'+(role==='Kennel staff'?'<div><button class="primary" type="submit">Save settings</button></div>':'')+'</form><p class="muted smalltext" style="margin-top:16px">Changes are saved to the kennel database.</p></section>'}
 
-function closeModal(){document.getElementById('overlay').innerHTML=''}
+let careSaveInProgress=false;
+function closeModal(){if(careSaveInProgress)return;document.getElementById('overlay').innerHTML=''}
 
 function modal(title,body){
 
@@ -194,7 +224,7 @@ function dogDetail(id){
 
  let staff=role==='Kennel staff';
 
- modal(d.name,(d.photo?'<img class="detailphoto" src="'+photo(d)+'" alt="Portrait of '+esc(d.name)+'">':'')+badge(d.kennelLinked===false?'Private':d.status)+'<p class="subtitle">'+esc(d.breed)+'</p><div style="margin:12px 0">'+(d.kennelLinked===false?[['Owner',d.owner],['Sharing','Private until shared']]:[['Owner',d.owner],['Kennel',d.kennel||'Unassigned'],['Check-in',fmt(d.start,{month:'short',day:'numeric',year:'numeric'})],['Check-out',fmt(d.end,{month:'short',day:'numeric',year:'numeric'})]]).map(([k,v])=>'<div class="detailrow"><span>'+k+'</span><strong>'+esc(v)+'</strong></div>').join('')+'</div><h3>Care instructions</h3><p class="muted" style="margin-top:6px">'+esc(d.notes||'No instructions added.')+'</p><div class="formactions"><button class="secondary" data-gallery="'+d.id+'">'+(staff?'Photos &amp; videos':'Kennel updates')+'</button>'+(staff?'<button class="secondary" data-edit="'+d.id+'">'+icon('edit')+' Edit</button><button class="primary" data-log="'+d.id+'">'+icon('plus')+' Care update</button>'+(d.status!=='Checked out'?'<button class="secondary" data-status="'+d.id+'">'+(d.status==='Booked'?'Check in':'Check out')+'</button>':''):(d.kennelLinked===false?'<button class="primary" data-share="'+d.id+'">Generate share code</button>':'<span class="muted">Attached to kennel</span>'))+'</div>');
+ modal(d.name,(d.photo?'<img class="detailphoto" src="'+photo(d)+'" alt="Portrait of '+esc(d.name)+'">':'')+badge(d.kennelLinked===false?'Private':d.status)+'<p class="subtitle">'+esc(d.breed)+'</p><div style="margin:12px 0">'+(d.kennelLinked===false?[['Owner',d.owner],['Sharing','Private until shared']]:[['Owner',d.owner],['Kennel',d.kennel||'Unassigned'],['Check-in',fmt(d.start,{month:'short',day:'numeric',year:'numeric'})],['Check-out',fmt(d.end,{month:'short',day:'numeric',year:'numeric'})]]).map(([k,v])=>'<div class="detailrow"><span>'+k+'</span><strong>'+esc(v)+'</strong></div>').join('')+'</div><h3>Care instructions</h3><p class="muted" style="margin-top:6px">'+esc(d.notes||'No instructions added.')+'</p><div class="formactions"><button class="secondary" '+(staff?'data-gallery="'+d.id+'">Photos &amp; videos':'data-care-dog="'+d.id+'">Kennel updates')+'</button>'+(staff?'<button class="secondary" data-edit="'+d.id+'">'+icon('edit')+' Edit</button><button class="primary" data-log="'+d.id+'">'+icon('plus')+' Care update</button>'+(d.status!=='Checked out'?'<button class="secondary" data-status="'+d.id+'">'+(d.status==='Booked'?'Check in':'Check out')+'</button>':''):(d.kennelLinked===false?'<button class="primary" data-share="'+d.id+'">Generate share code</button>':'<span class="muted">Attached to kennel</span>'))+'</div>');
 
 }
 
@@ -219,30 +249,12 @@ async function openDogGallery(id,append=false){
 }
 function renderDogGallery(dog,state){
  const el=document.querySelector('[data-media-dog="'+dog.id+'"]');if(!el)return;
- el.innerHTML='<p class="muted">Visible to the owner and the kennel this dog is attached to.</p>'+
- (role==='Kennel staff'?'<form id="media-form" data-id="'+esc(dog.id)+'" class="media-form"><label>Add photos or videos<input type="file" name="media" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" multiple required></label><p class="muted smalltext">JPEG, PNG, WebP, MP4, MOV or WebM. Up to 50 MB per file.</p><div id="media-progress" role="status"></div><button class="primary" type="submit">Upload update</button></form>':'')+
+ el.innerHTML='<p class="muted">Photos and videos shared in care updates.</p>'+
+
  (state.items.length?'<div class="media-grid">'+state.items.map((item,i)=>'<figure class="media-item">'+(item.video?'<video controls playsinline preload="metadata" src="'+esc(item.url)+'"></video>':'<img loading="lazy" src="'+esc(item.url)+'" alt="Dog photo">')+'<figcaption>'+esc(item.video?'Video':'Photo')+(item.created?' · '+esc(new Date(item.created).toLocaleDateString()):'')+'</figcaption></figure>').join('')+'</div>':'<p class="muted">No photos or videos yet.</p>')+
  (state.next!==null?'<button class="secondary" data-media-more="'+esc(dog.id)+'">Load more</button>':'')+
  '<div class="formactions"><button class="secondary" data-dog="'+esc(dog.id)+'">Back to dog</button></div>';
 }
-document.addEventListener('submit',async e=>{
- const form=e.target;if(form.id!=='media-form')return;
- e.preventDefault();
- const files=Array.from(form.elements.media.files),button=form.querySelector('button[type=submit]'),status=document.getElementById('media-progress');
- if(!files.length || role!=='Kennel staff')return;
- button.disabled=true;let completed=0;
- try{
-  for(const file of files){
-   await api('/api/media-upload',{dog:form.dataset.id,file,progress:p=>{status.textContent='Uploading '+(completed+1)+' of '+files.length+' · '+p+'%'}});
-   completed++;
-  }
-  toast('Media uploaded.');await openDogGallery(form.dataset.id);
- }catch(err){
-  status.textContent=(completed?completed+' uploaded. ':'')+err.message;
-  if(completed){form.elements.media.value='';toast('Some files uploaded. Reopen the gallery to view them.')}
- }finally{button.disabled=false}
-});
-
 function customerDogForm(){
 
  modal('Add my dog','<p class="muted">Your profile stays private until you share a code with a kennel.</p><form id="customer-dog-form"><div class="formgrid" style="margin-top:16px"><label>Dog name<input name="name" required maxlength="60"></label><label>Breed<input name="breed" required maxlength="80"></label><label>Care instructions<textarea name="notes" maxlength="1000"></textarea></label><label>Photo (optional)<input type="file" name="upload" accept="image/*"></label></div><div class="formactions"><button type="button" class="secondary" data-action="close">Cancel</button><button class="primary" type="submit">Save private dog</button></div></form>');
@@ -273,10 +285,48 @@ function logForm(id){
 
  if(!dogs.length){toast('Check in a dog before adding a care update.');return}
 
- modal('Add care update','<form id="log-form"><div class="formgrid"><label>Dog<select name="dog" required>'+dogs.map(d=>'<option value="'+d.id+'" '+(d.id===id?'selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select></label><label>Update type<select name="type">'+['Meal','Walk','Care note','Medication','Playtime'].map(s=>'<option>'+s+'</option>').join('')+'</select></label><label>Details<textarea name="note" required maxlength="1000" placeholder="Describe the care provided"></textarea></label></div><div class="formactions"><button type="button" class="secondary" data-action="close">Cancel</button><button class="primary" type="submit">Save update</button></div></form>');
+ modal('Add care update','<form id="log-form"><div class="formgrid"><label>Dog<select name="dog" required>'+dogs.map(d=>'<option value="'+d.id+'" '+(d.id===id?'selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select></label><label>Update type<select name="type">'+['Meal','Walk','Care note','Medication','Playtime'].map(s=>'<option>'+s+'</option>').join('')+'</select></label><label>Details<textarea name="note" required maxlength="1000" placeholder="Describe the care provided"></textarea></label><label>Photos or videos (optional)<input type="file" name="media" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" multiple></label><p class="muted smalltext">Up to 50 MB per file. Customers can view these with the update.</p><div id="care-save-status" role="status"></div></div><div class="formactions"><button type="button" class="secondary" data-action="close">Cancel</button><button class="primary" type="submit">Save update</button></div></form>');
 
 }
 
+async function saveCareUpdate(form,v){
+ const status=form.querySelector('#care-save-status');
+ if(!form._mediaQueue){
+  const files=Array.from(form.elements.media.files);
+  const allowed=['image/jpeg','image/png','image/webp','video/mp4','video/quicktime','video/webm'];
+  if(files.some(f=>!allowed.includes(f.type)||!f.size||f.size>52428800)){
+   status.textContent='Choose supported photos or videos up to 50 MB each.';return;
+  }
+  form._mediaQueue=files;
+ }
+ careSaveInProgress=true;
+ try{
+  if(!form.dataset.logId){
+   const result=await api('/api/log',{dog:v.dog,type:v.type,note:v.note});
+   form.dataset.logId=result.id;
+   for(const field of [form.elements.dog,form.elements.type,form.elements.note,form.elements.media])field.disabled=true;
+  }
+  const total=form._mediaQueue.length;
+  let done=0;
+  while(form._mediaQueue.length){
+   const file=form._mediaQueue[0];
+   if(!form._pendingMedia){
+    const result=await api('/api/media-upload',{dog:form.elements.dog.value,file,
+      progress:p=>{status.textContent='Uploading attachment '+(done+1)+' of '+total+' · '+p+'%'}});
+    form._pendingMedia=result.path;
+   }
+   await api('/api/log-media-attach',{id:form.dataset.logId,path:form._pendingMedia});
+   form._pendingMedia=null;form._mediaQueue.shift();done++;
+  }
+  await refresh();careSaveInProgress=false;closeModal();toast('Care update saved.');
+ }catch(err){
+  status.textContent=(form.dataset.logId?'Update saved. Retry any remaining attachments. ':'')+err.message;
+  if(form.dataset.logId){
+   form.querySelector('button[type=submit]').textContent='Retry remaining attachments';
+   try{await refresh()}catch{}
+  }else form._mediaQueue=null;
+ }finally{careSaveInProgress=false}
+}
 async function change(path, value, message){
 
  try{await api(path,value);await refresh();closeModal();if(message)toast(message);return true}
@@ -305,14 +355,17 @@ document.addEventListener('click',async e=>{
 
  if(el.dataset.page){
 
-  const allowed=role==='Kennel staff'?['Overview','Dogs','Stays','Care log','Customers','Settings']:['Overview','My dogs','My stays','Care updates'];
+  const allowed=role==='Kennel staff'?['Overview','Dogs','Stays','Care log','Customers','Settings']:['Overview','My dogs','My stays','Kennel updates'];
 
   if(!allowed.includes(el.dataset.page))return;
 
-  page=el.dataset.page;query='';filter='All';menuOpen=false;render();window.scrollTo(0,0);return;
+  page=el.dataset.page;careDogFilter='';query='';filter='All';menuOpen=false;render();window.scrollTo(0,0);return;
 
  }
 
+ if(el.dataset.careDog && role==='Dog owner'){
+  careDogFilter=el.dataset.careDog;page='Kennel updates';menuOpen=false;closeModal();render();window.scrollTo(0,0);return;
+ }
  if(el.dataset.gallery){await openDogGallery(el.dataset.gallery);return}
  if(el.dataset.mediaMore){await openDogGallery(el.dataset.mediaMore,true);return}
  if(el.dataset.dog){dogDetail(el.dataset.dog);return}
@@ -334,6 +387,7 @@ document.addEventListener('click',async e=>{
  switch(el.dataset.action){
 
   case 'close':closeModal();break;
+  case 'clear-care-filter':careDogFilter='';render();break;
 
   case 'add-dog':if(role==='Kennel staff')dogForm();break;
 
@@ -429,7 +483,7 @@ document.addEventListener('submit',async e=>{
 
    await change('/api/dog',v,v.id?'Dog profile updated.':'Dog added.');
 
-  }else if(f.id==='log-form')await change('/api/log',v,'Care update saved.');
+  }else if(f.id==='log-form')await saveCareUpdate(f,v);
 
   else await change('/api/settings',v,'Settings saved.');
 

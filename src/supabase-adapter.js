@@ -72,7 +72,7 @@ async function uploadDogMedia(dog,file,progress){
     unwrap(await supabase.storage.from(mediaBucket).upload(path,file,{contentType:file.type,upsert:false}));
     progress?.(100);
   }
-  return {ok:true};
+  return {path};
 }
 
 function unwrap(result) {
@@ -119,6 +119,17 @@ window.kennelApi = async function(path, value) {
 
   const v=value || {};
 
+  if(path==='/api/media-sign'){
+    const paths=Array.from(new Set(v.paths||[]));
+    if(paths.length>100) throw new Error('Too many attachments.');
+    if(!paths.length) return {urls:[]};
+    const urls=unwrap(await supabase.storage.from(mediaBucket).createSignedUrls(paths,3600));
+    return {urls};
+  }
+  if(path==='/api/log-media-attach'){
+    unwrap(await supabase.from('kc_log_media').insert({log_id:v.id,object_path:v.path}));
+    return {ok:true};
+  }
   if(path==='/api/media-list') return await listDogMedia(v.dog,v.offset||0);
   if(path==='/api/media-upload') return await uploadDogMedia(v.dog,v.file,v.progress);
   if (path==='/api/session') return { user:await currentUser() };
@@ -217,7 +228,7 @@ window.kennelApi = async function(path, value) {
 
       supabase.from('kc_dogs').select('*').order('name'),
 
-      supabase.from('kc_logs').select('*').order('created_at',{ascending:false}),
+      supabase.from('kc_logs').select('*,kc_log_media(object_path)').order('created_at',{ascending:false}),
 
       supabase.rpc('kc_kennel_name')
 
@@ -225,7 +236,7 @@ window.kennelApi = async function(path, value) {
 
     return { user, dogs:unwrap(dogs).map(dogFromRow),
 
-      logs:unwrap(logs).map(l=>({id:l.id,dog:l.dog_id,type:l.type,note:l.note,at:l.created_at})),
+      logs:unwrap(logs).map(l=>({id:l.id,dog:l.dog_id,type:l.type,note:l.note,at:l.created_at,media:(l.kc_log_media||[]).map(m=>m.object_path)})),
 
       name:unwrap(settings) };
 
@@ -245,7 +256,8 @@ window.kennelApi = async function(path, value) {
 
   } else if (path==='/api/log') {
 
-    unwrap(await supabase.from('kc_logs').insert({dog_id:v.dog,type:v.type,note:v.note}));
+    const row=unwrap(await supabase.from('kc_logs').insert({dog_id:v.dog,type:v.type,note:v.note}).select('id').single());
+    return {id:row.id};
 
   } else if (path==='/api/status') {
 

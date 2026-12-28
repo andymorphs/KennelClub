@@ -30,3 +30,11 @@
 .media-item figcaption{padding:9px;color:var(--muted);font-size:12px}
 #media-progress:empty{display:none}
 
+
+.care-attachments{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.care-attachments img,.care-attachments video{width:min(180px,100%);height:112px;object-fit:cover;border-radius:9px;background:#183c30}
+.care-attachments video{object-fit:contain}
+.activity:has(.care-attachments){align-items:flex-start}
+.activity>div:has(.care-attachments){min-width:0;flex:1}
+#care-save-status:empty{display:none}
+
