@@ -4,6 +4,12 @@ import { createClient } from '@supabase/supabase-js';
 
 // Publishable keys are intended for browser use. RLS protects all application data.
 
+// Capture callback details before the Auth SDK consumes the URL fragment.
+const callbackParams=new URLSearchParams(location.hash.slice(1));
+const recoveryRequested=callbackParams.get('type')==='recovery';
+const callbackExpired=callbackParams.has('error_code') || callbackParams.has('error');
+let settleRecovery;
+const recoveryReady=new Promise(resolve=>{settleRecovery=resolve});
 const supabase = createClient(
 
   'https://bvzcyirkxgirridoyblr.supabase.co',
@@ -13,6 +19,18 @@ const supabase = createClient(
   { auth: { flowType:'implicit', persistSession:true, autoRefreshToken:true, detectSessionInUrl:true } }
 
 );
+
+supabase.auth.onAuthStateChange((event,session)=>{
+  if(event==='PASSWORD_RECOVERY' && session?.user?.id){
+    sessionStorage.setItem('kc_recovery_user',session.user.id);
+    settleRecovery();
+  } else if(event==='SIGNED_OUT' || event==='SIGNED_IN'){
+    sessionStorage.removeItem('kc_recovery_user');
+  }
+});
+if(!recoveryRequested) settleRecovery();
+else setTimeout(settleRecovery,5000);
+window.kennelRecovery={requested:recoveryRequested,expired:callbackExpired,ready:recoveryReady};
 
 function unwrap(result) {
 
@@ -60,6 +78,40 @@ window.kennelApi = async function(path, value) {
 
   if (path==='/api/session') return { user:await currentUser() };
 
+  if(path==='/api/recovery-session'){
+    await recoveryReady;
+    const id=sessionStorage.getItem('kc_recovery_user');
+    if(!id) return {active:false};
+    const {data:sessionData,error}=await supabase.auth.getSession();
+    if(error || sessionData.session?.user?.id!==id){
+      sessionStorage.removeItem('kc_recovery_user'); return {active:false};
+    }
+    const {data:userData,error:userError}=await supabase.auth.getUser();
+    if(userError || userData.user?.id!==id){
+      sessionStorage.removeItem('kc_recovery_user'); return {active:false};
+    }
+    return {active:true};
+  }
+  if(path==='/api/reset-request'){
+    const url=new URL(location.href); url.hash=''; url.search='';
+    unwrap(await supabase.auth.resetPasswordForEmail(v.email,{redirectTo:url.href}));
+    return {ok:true};
+  }
+  if(path==='/api/cancel-recovery'){
+    if(sessionStorage.getItem('kc_recovery_user')){
+      sessionStorage.removeItem('kc_recovery_user');
+      unwrap(await supabase.auth.signOut({scope:'local'}));
+    }
+    return {ok:true};
+  }
+  if(path==='/api/reset-password'){
+    const active=await window.kennelApi('/api/recovery-session');
+    if(!active.active) throw new Error('This reset link is invalid or expired. Request a new one.');
+    unwrap(await supabase.auth.updateUser({password:v.password}));
+    sessionStorage.removeItem('kc_recovery_user');
+    await supabase.auth.signOut({scope:'local'});
+    return {ok:true};
+  }
   if (path==='/api/login') {
 
     unwrap(await supabase.auth.signInWithPassword({ email:v.email, password:v.password }));
@@ -158,9 +210,7 @@ window.kennelApi = async function(path, value) {
 
   } else if (path==='/api/settings') {
 
-    const rows=unwrap(await supabase.from('kc_settings').update({name:v.name}).eq('id',true).select('id'));
-
-    if (!rows.length) throw new Error('Settings could not be updated.');
+    unwrap(await supabase.rpc('kc_set_kennel_name',{p_name:v.name}));
 
   } else if (path==='/api/invite') {
 

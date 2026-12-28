@@ -30,18 +30,51 @@ function authScreen(mode='login',message='') {
 
  '<div id="auth-error" class="autherror" role="alert">'+esc(message)+'</div><button class="primary" type="submit">'+(signup?'Create customer account':'Sign in')+'</button></form>'+
 
- ('<button class="link" data-auth="'+(signup?'login':'signup')+'" style="margin-top:16px">'+(signup?'Already have an account? Sign in':(invite?'Create an invited account':'Create a customer account'))+' '+icon('arrow')+'</button>'+(invite?'<button class="link" data-cancel-invite style="margin-top:10px">Cancel invitation</button>':''))+'</div></div></div>';
+ ('<button class="link" data-auth="'+(signup?'login':'signup')+'" style="margin-top:16px">'+(signup?'Already have an account? Sign in':(invite?'Create an invited account':'Create a customer account'))+' '+icon('arrow')+'</button>'+(invite?'<button class="link" data-cancel-invite style="margin-top:10px">Cancel invitation</button>':''))+(mode==='login'?'<button class="link" data-recovery="request" style="margin-top:12px">Forgot login details?</button>':'')+'</div></div></div>';
 
+}
+
+function recoveryScreen(mode='request',message=''){
+ const reset=mode==='password';
+ document.getElementById('app').innerHTML='<div class="authpage"><div class="authvisual"><div class="brand"><div class="brandmark">'+icon('paw')+'</div><div class="brandname">Kennel<span>Club</span></div></div><div class="authcaption"><div class="eyebrow">KENNEL WORKSPACE</div><h1>Account recovery.</h1><p>Recover access to your KennelClub account.</p></div></div><div class="authform"><div class="authinner"><div class="eyebrow">KENNELCLUB</div><h1>'+(reset?'Set a new password':'Forgot login details?')+'</h1><p class="subtitle">'+(reset?'Enter and confirm your new password.':'Enter your account email and we will send a password reset link if an account exists.')+'</p><form id="recovery-form" class="formgrid" data-mode="'+mode+'" style="margin-top:24px">'+
+ (reset?'<label>New password<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label><label>Confirm password<input name="confirm" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label><p class="muted smalltext">Use at least 12 characters.</p>':'<label>Email address<input name="email" type="email" autocomplete="email" required></label>')+
+ '<div id="recovery-message" class="autherror" role="status">'+esc(message)+'</div><button class="primary" type="submit">'+(reset?'Save new password':'Send reset link')+'</button></form>'+
+ (!reset?'<p class="muted smalltext" style="margin-top:16px">Forgot your email address? Contact your kennel administrator for help identifying your account.</p>':'')+
+ '<button class="link" data-recovery-back style="margin-top:16px">Back to sign in</button></div></div></div>';
 }
 
 document.addEventListener('click',e=>{
 
+ const r=e.target.closest('[data-recovery]');if(r)recoveryScreen(r.dataset.recovery);
+ if(e.target.closest('[data-recovery-back]')){
+  api('/api/cancel-recovery').then(()=>authScreen('login')).catch(err=>{
+   const el=document.getElementById('recovery-message');if(el)el.textContent=err.message;
+  });
+ }
  const b=e.target.closest('[data-auth]');if(b)authScreen(b.dataset.auth);
 
  if(e.target.closest('[data-cancel-invite]')){cleanInvitation();authScreen('login')}
 
 });
 
+document.addEventListener('submit',async e=>{
+ const f=e.target;if(f.id!=='recovery-form')return;
+ e.preventDefault();
+ const v=Object.fromEntries(new FormData(f)), mode=f.dataset.mode;
+ const msg=document.getElementById('recovery-message'), button=f.querySelector('button[type=submit]');
+ if(mode==='password' && v.password!==v.confirm){msg.textContent='Passwords do not match.';return}
+ button.disabled=true;msg.textContent='';
+ try{
+  if(mode==='password'){
+   await api('/api/reset-password',v);
+   authScreen('login','Password updated. Sign in with your new password.');
+  }else{
+   await api('/api/reset-request',v);
+   msg.textContent='If an account exists for that email, a reset link has been sent. Check your inbox and spam folder.';
+  }
+ }catch(err){msg.textContent=err.message}
+ finally{button.disabled=false}
+});
 document.addEventListener('submit',async e=>{
 
  const f=e.target;if(f.id!=='auth-form')return;
@@ -98,6 +131,12 @@ async function boot(){
 
  try{
 
+  const recovery=await api('/api/recovery-session');
+  if(recovery.active){recoveryScreen('password');return}
+  if(window.kennelRecovery.requested || window.kennelRecovery.expired){
+   history.replaceState(null,'',location.pathname);
+   recoveryScreen('request','This link is invalid or expired. Request a new one.');return;
+  }
   const s=await api('/api/session');
 
   if(s.user && (s.user.role || s.user.customerSignup || invitationToken())){
