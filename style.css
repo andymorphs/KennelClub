@@ -38,3 +38,9 @@
 .activity>div:has(.care-attachments){min-width:0;flex:1}
 #care-save-status:empty{display:none}
 
+
+.profile-updates{margin:18px 0 4px;border-top:1px solid var(--line);padding-top:14px}
+.profile-updates h3{margin-bottom:6px}
+.profile-updates .activity{padding:10px 0}
+.profile-updates .activity-icon{flex-shrink:0}
+
