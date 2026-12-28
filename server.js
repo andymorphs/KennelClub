@@ -1,7 +1,7 @@
 // Local preview only. GitHub Pages serves the same dist/ files in production.
 const http=require('node:http'), fs=require('node:fs'), path=require('node:path');
 const root=path.join(__dirname,'dist');
-const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.webp':'image/webp'};
+const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.webp':'image/webp','.png':'image/png','.webmanifest':'application/manifest+json'};
 if(!fs.existsSync(root)) { console.error('Run npm run build first.');process.exit(1); }
 http.createServer((req,res)=>{
  let pathname;

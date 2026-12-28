@@ -119,6 +119,31 @@ window.kennelApi = async function(path, value) {
 
   const v=value || {};
 
+  if(path==='/api/notifications'){
+    const [rows,count]=await Promise.all([
+      supabase.from('kc_notifications').select('id,dog_id,log_id,dog_name,kind,created_at,read_at').order('created_at',{ascending:false}).limit(50),
+      supabase.from('kc_notifications').select('id',{count:'exact',head:true}).is('read_at',null)
+    ]);
+    return {items:unwrap(rows),unread:(unwrap(count),count.count||0)};
+  }
+  if(path==='/api/notification-read'){
+    let q=supabase.from('kc_notifications').update({read_at:new Date().toISOString()}).is('read_at',null);
+    if(v.id)q=q.eq('id',v.id);
+    unwrap(await q);return {ok:true};
+  }
+  if(path==='/api/push-key'){
+    const {data,error}=await supabase.functions.invoke('kc-care-push',{body:{action:'key'}});
+    if(error || !data?.publicKey)throw new Error('Push service is unavailable. Try again later.');
+    return {key:data.publicKey};
+  }
+  if(path==='/api/push-register'){
+    unwrap(await supabase.rpc('kc_register_push_device',{p_endpoint:v.endpoint,p_p256dh:v.keys?.p256dh,p_auth:v.keys?.auth}));
+    return {ok:true};
+  }
+  if(path==='/api/push-unregister'){
+    unwrap(await supabase.rpc('kc_unregister_push_device',{p_endpoint:v.endpoint}));
+    return {ok:true};
+  }
   if(path==='/api/add-customer'){
     unwrap(await supabase.rpc('kc_add_customer',{p_name:v.name,p_email:v.email}));
     return {ok:true};
@@ -294,7 +319,17 @@ window.kennelApi = async function(path, value) {
 
   }
 
-  if (path==='/api/logout') { unwrap(await supabase.auth.signOut()); return { ok:true }; }
+  if (path==='/api/logout') {
+    if(typeof navigator!=='undefined' && 'serviceWorker' in navigator){
+      try{
+        const registration=await navigator.serviceWorker.getRegistration(new URL('./',location.href).href);
+        const sub=await registration?.pushManager?.getSubscription();
+        if(sub){try{await supabase.rpc('kc_unregister_push_device',{p_endpoint:sub.endpoint})}finally{await sub.unsubscribe()}}
+      }catch{}
+    }
+    if(typeof localStorage!=='undefined')localStorage.removeItem('kc_push_user');
+    unwrap(await supabase.auth.signOut());return {ok:true};
+  }
 
   if (path==='/api/accept-invite') { unwrap(await supabase.rpc('kc_accept_invite',{p_token:v.token})); return {ok:true}; }
 

@@ -1,5 +1,11 @@
 # KennelClub
 
+## Care notifications
+
+Dog owners see a notification bell for new kennel care updates. Open the bell and select **Enable push** to opt in on that device. On iPhone or iPad, use Safari's **Share → Add to Home Screen**, open KennelClub from the Home Screen, then enable push. Android and desktop browsers can use their browser's install option where available.
+
+The service worker displays a generic lock-screen message. Care details remain in the signed-in app. Supabase queues delivery to linked owners' registered devices, retries temporary failures, and removes expired subscriptions. The VAPID signing key is generated and stored server-side.
+
 ## Owner control and records
 
 Open a dog in **My dogs** to add photos from a camera or device and record vaccinations, including the date given, next due date, vet or clinic, notes and an optional PDF or image. Linked owners can manage these records. The current kennel can view them while the dog is attached.
