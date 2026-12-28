@@ -16,6 +16,8 @@ Codes expire after seven days and work once. Generating a new code replaces the 
 
 Kennel staff select **Add update** in Care log or **Care update** on a dog profile. They choose the update type, enter a message and optionally attach photos or videos. Customers see the message and attachments together under **Kennel updates**.
 
+Staff can use **Edit** or **Delete** on a care update. Editing supports changing the message or type, adding files and removing selected attachments. Deleting asks for confirmation and removes the update and its attached files.
+
 The private Supabase Storage bucket accepts JPEG, PNG, WebP, MP4, MOV and WebM files up to 50 MB each. Videos use resumable uploads. Playback of MOV files depends on the browser and codec. Signed viewing links expire after one hour and are refreshed when the page is reopened.
 
 ## Access model

@@ -44,3 +44,12 @@
 .profile-updates .activity{padding:10px 0}
 .profile-updates .activity-icon{flex-shrink:0}
 
+
+.care-actions{display:flex;gap:14px;margin-top:7px}
+.danger-link{color:#a23b30}
+.danger-button{background:#a23b30;color:#fff;border:0;border-radius:10px;padding:11px 16px;font:inherit;font-weight:700;cursor:pointer}
+.attachment-options{border:1px solid var(--line);border-radius:10px;padding:10px}
+.attachment-options label{display:flex;align-items:center;gap:8px;font-weight:400}
+.attachment-options input[type=checkbox]{width:auto}
+#delete-care-status:empty{display:none}
+

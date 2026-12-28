@@ -126,6 +126,28 @@ window.kennelApi = async function(path, value) {
     const urls=unwrap(await supabase.storage.from(mediaBucket).createSignedUrls(paths,3600));
     return {urls};
   }
+  if(path==='/api/log-edit'){
+    const rows=unwrap(await supabase.from('kc_logs').update({type:v.type,note:v.note}).eq('id',v.id).select('id'));
+    if(!rows.length) throw new Error('Care update could not be edited.');
+    return {id:rows[0].id};
+  }
+  if(path==='/api/log-media-remove'){
+    const rows=unwrap(await supabase.from('kc_log_media').select('object_path').eq('log_id',v.id).eq('object_path',v.path));
+    if(!rows.length) throw new Error('Attachment could not be found.');
+    unwrap(await supabase.storage.from(mediaBucket).remove([v.path]));
+    const removed=unwrap(await supabase.from('kc_log_media').delete().eq('log_id',v.id).eq('object_path',v.path).select('object_path'));
+    if(!removed.length) throw new Error('Attachment could not be removed.');
+    return {ok:true};
+  }
+  if(path==='/api/log-delete'){
+    const media=unwrap(await supabase.from('kc_log_media').select('object_path').eq('log_id',v.id));
+    const paths=media.map(m=>m.object_path);
+    for(let i=0;i<paths.length;i+=100)
+      unwrap(await supabase.storage.from(mediaBucket).remove(paths.slice(i,i+100)));
+    const rows=unwrap(await supabase.from('kc_logs').delete().eq('id',v.id).select('id'));
+    if(!rows.length) throw new Error('Care update could not be deleted.');
+    return {ok:true};
+  }
   if(path==='/api/log-media-attach'){
     unwrap(await supabase.from('kc_log_media').insert({log_id:v.id,object_path:v.path}));
     return {ok:true};

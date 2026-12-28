@@ -109,8 +109,14 @@ function stat(ic,n,label,note){return '<div class="stat"><div class="stat-top"><
 
 function dogCard(d){return '<button class="dogcard" data-dog="'+esc(d.id)+'"><div class="photo">'+(d.photo?'<img src="'+photo(d)+'" alt="Portrait of '+esc(d.name)+'">':'<div style="height:100%;display:grid;place-items:center;color:#52745c">'+icon('paw')+'</div>')+badge(d.kennelLinked===false?'Private':d.status)+'</div><div class="doginfo"><div class="dogname">'+esc(d.name)+'</div><div class="breed">'+esc(d.breed)+'</div><div class="cardfoot">'+icon('pin')+' '+(d.kennelLinked===false?'Private profile':d.kennel?'Kennel '+esc(d.kennel):'No kennel assigned')+'</div></div></button>'}
 
-function activity(l){let d=dogBy(l.dog);return '<div class="activity"><div class="activity-icon">'+icon(({Meal:'meal',Walk:'walk','Check-in':'in','Check-out':'out','Care note':'heart'})[l.type]||'log')+'</div><div><strong>'+esc(l.type)+' · '+esc(d?.name||'Dog')+'</strong><p>'+esc(l.note)+'</p>'+(l.media?.length?'<div class="care-attachments" data-care-log="'+esc(l.id)+'"></div>':'')+'</div><span class="time">'+(l.at.slice(0,10)===day()?timeFmt(l.at):fmt(l.at.slice(0,10)))+'</span></div>'}
-
+function activity(l){
+ const d=dogBy(l.dog), staff=role==='Kennel staff';
+ return '<div class="activity"><div class="activity-icon">'+icon(({Meal:'meal',Walk:'walk','Check-in':'in','Check-out':'out','Care note':'heart'})[l.type]||'log')+'</div>'+
+ '<div><strong>'+esc(l.type)+' · '+esc(d?.name||'Dog')+'</strong><p>'+esc(l.note)+'</p>'+
+ (l.media?.length?'<div class="care-attachments" data-care-log="'+esc(l.id)+'"></div>':'')+
+ (staff?'<div class="care-actions"><button class="link" data-edit-log="'+esc(l.id)+'">Edit</button><button class="link danger-link" data-delete-log="'+esc(l.id)+'">Delete</button></div>':'')+
+ '</div><span class="time">'+(l.at.slice(0,10)===day()?timeFmt(l.at):fmt(l.at.slice(0,10)))+'</span></div>';
+}
 async function hydrateCareMedia(){
  const nodes=Array.from(document.querySelectorAll('[data-care-log]'));
  const paths=[...new Set(nodes.flatMap(el=>data.logs.find(l=>l.id===el.dataset.careLog)?.media||[]))];
@@ -284,18 +290,41 @@ async function shareDog(id){
 
 }
 
-function logForm(id){
-
- let dogs=data.dogs.filter(d=>d.status==='In care'||d.id===id);
-
+function logForm(id,logId){
+ const existing=logId?data.logs.find(l=>l.id===logId):null;
+ if(logId && !existing)return;
+ if(existing)id=existing.dog;
+ const dogs=data.dogs.filter(d=>d.status==='In care'||d.id===id);
  if(!dogs.length){toast('Check in a dog before adding a care update.');return}
-
- modal('Add care update','<form id="log-form"><div class="formgrid"><label>Dog<select name="dog" required>'+dogs.map(d=>'<option value="'+d.id+'" '+(d.id===id?'selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select></label><label>Update type<select name="type">'+['Meal','Walk','Care note','Medication','Playtime'].map(s=>'<option>'+s+'</option>').join('')+'</select></label><label>Details<textarea name="note" required maxlength="1000" placeholder="Describe the care provided"></textarea></label><label>Photos or videos (optional)<input type="file" name="media" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" multiple></label><p class="muted smalltext">Up to 50 MB per file. Customers can view these with the update.</p><div id="care-save-status" role="status"></div></div><div class="formactions"><button type="button" class="secondary" data-action="close">Cancel</button><button class="primary" type="submit">Save update</button></div></form>');
-
+ const types=['Meal','Walk','Care note','Medication','Playtime','Check-in','Check-out'];
+ modal(existing?'Edit care update':'Add care update','<form id="log-form" data-edit-log-id="'+esc(logId||'')+'"><div class="formgrid">'+
+ '<label>Dog<select name="dog" required '+(existing?'disabled':'')+'>'+dogs.map(d=>'<option value="'+esc(d.id)+'" '+(d.id===id?'selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select></label>'+
+ '<label>Update type<select name="type">'+types.map(t=>'<option '+(t===existing?.type?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'+
+ '<label>Details<textarea name="note" required maxlength="1000" placeholder="Describe the care provided">'+esc(existing?.note||'')+'</textarea></label>'+
+ (existing?.media?.length?'<fieldset class="attachment-options"><legend>Remove existing attachments</legend>'+existing.media.map((path,i)=>'<label><input type="checkbox" name="removeMedia" value="'+esc(path)+'"> Attachment '+(i+1)+'</label>').join('')+'</fieldset>':'')+
+ '<label>Add photos or videos (optional)<input type="file" name="media" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" multiple></label><p class="muted smalltext">Up to 50 MB per file.</p><div id="care-save-status" role="status"></div></div>'+
+ '<div class="formactions"><button type="button" class="secondary" data-action="close">Cancel</button><button class="primary" type="submit">'+(existing?'Save changes':'Save update')+'</button></div></form>');
 }
+function deleteCareUpdate(id){
+ const log=data.logs.find(l=>l.id===id);if(!log)return;
+ modal('Delete care update','<p>Delete this '+esc(log.type)+' update for '+esc(dogBy(log.dog)?.name||'the dog')+'?</p><p class="muted">Its attached photos and videos will also be deleted. This cannot be undone.</p>'+
+ '<form id="delete-care-form" data-id="'+esc(id)+'"><p id="delete-care-status" role="status"></p><div class="formactions"><button type="button" class="secondary" data-action="close">Cancel</button><button class="danger-button" type="submit">Delete update</button></div></form>');
+}
+document.addEventListener('submit',async e=>{
+ const form=e.target;if(form.id!=='delete-care-form')return;
+ e.preventDefault();if(careSaveInProgress)return;
+ const button=form.querySelector('button[type=submit]'),status=form.querySelector('#delete-care-status');
+ button.disabled=true;careSaveInProgress=true;status.textContent='Deleting update…';
+ try{
+  await api('/api/log-delete',{id:form.dataset.id});await refresh();
+  careSaveInProgress=false;closeModal();toast('Care update deleted.');
+ }catch(err){status.textContent=err.message}
+ finally{careSaveInProgress=false;button.disabled=false}
+});
 
 async function saveCareUpdate(form,v){
  const status=form.querySelector('#care-save-status');
+ if(careSaveInProgress)return;
  if(!form._mediaQueue){
   const files=Array.from(form.elements.media.files);
   const allowed=['image/jpeg','image/png','image/webp','video/mp4','video/quicktime','video/webm'];
@@ -303,16 +332,23 @@ async function saveCareUpdate(form,v){
    status.textContent='Choose supported photos or videos up to 50 MB each.';return;
   }
   form._mediaQueue=files;
+  form._removeMedia=Array.from(form.querySelectorAll('input[name=removeMedia]:checked')).map(el=>el.value);
  }
  careSaveInProgress=true;
  try{
   if(!form.dataset.logId){
-   const result=await api('/api/log',{dog:v.dog,type:v.type,note:v.note});
+   const editId=form.dataset.editLogId;
+   const result=editId
+    ?await api('/api/log-edit',{id:editId,type:v.type,note:v.note})
+    :await api('/api/log',{dog:v.dog,type:v.type,note:v.note});
    form.dataset.logId=result.id;
-   for(const field of [form.elements.dog,form.elements.type,form.elements.note,form.elements.media])field.disabled=true;
+   for(const field of form.querySelectorAll('input,select,textarea'))field.disabled=true;
   }
-  const total=form._mediaQueue.length;
-  let done=0;
+  while(form._removeMedia.length){
+   await api('/api/log-media-remove',{id:form.dataset.logId,path:form._removeMedia[0]});
+   form._removeMedia.shift();
+  }
+  const total=form._mediaQueue.length;let done=0;
   while(form._mediaQueue.length){
    const file=form._mediaQueue[0];
    if(!form._pendingMedia){
@@ -323,11 +359,11 @@ async function saveCareUpdate(form,v){
    await api('/api/log-media-attach',{id:form.dataset.logId,path:form._pendingMedia});
    form._pendingMedia=null;form._mediaQueue.shift();done++;
   }
-  await refresh();careSaveInProgress=false;closeModal();toast('Care update saved.');
+  await refresh();careSaveInProgress=false;closeModal();toast(form.dataset.editLogId?'Care update edited.':'Care update saved.');
  }catch(err){
-  status.textContent=(form.dataset.logId?'Update saved. Retry any remaining attachments. ':'')+err.message;
+  status.textContent=(form.dataset.logId?'Update saved. Retry remaining changes. ':'')+err.message;
   if(form.dataset.logId){
-   form.querySelector('button[type=submit]').textContent='Retry remaining attachments';
+   form.querySelector('button[type=submit]').textContent='Retry remaining changes';
    try{await refresh()}catch{}
   }else form._mediaQueue=null;
  }finally{careSaveInProgress=false}
@@ -372,6 +408,8 @@ document.addEventListener('click',async e=>{
   logForm(el.dataset.addMedia);
   document.querySelector('#log-form input[name=media]')?.click();return;
  }
+ if(el.dataset.editLog && role==='Kennel staff'){logForm(null,el.dataset.editLog);return}
+ if(el.dataset.deleteLog && role==='Kennel staff'){deleteCareUpdate(el.dataset.deleteLog);return}
  if(el.dataset.careDog){
   careDogFilter=el.dataset.careDog;page=role==='Kennel staff'?'Care log':'Kennel updates';menuOpen=false;closeModal();render();window.scrollTo(0,0);return;
  }

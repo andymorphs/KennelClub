@@ -28,3 +28,22 @@ test('customer profile has no upload action',()=>{
  assert.match(overlay.innerHTML,/Kennel updates/);
 });
 
+
+test('staff can edit or delete care updates and manage attachments',()=>{
+ const {context,overlay}=setup();
+ const html=vm.runInContext("activity(data.logs[0])",context);
+ assert.match(html,/data-edit-log/);
+ assert.match(html,/data-delete-log/);
+ vm.runInContext("logForm(null,'log-1')",context);
+ assert.match(overlay.innerHTML,/Edit care update/);
+ assert.match(overlay.innerHTML,/Enjoyed a walk/);
+ assert.match(overlay.innerHTML,/Remove existing attachments/);
+ vm.runInContext("deleteCareUpdate('log-1')",context);
+ assert.match(overlay.innerHTML,/cannot be undone/);
+});
+test('customers cannot see edit or delete controls',()=>{
+ const {context}=setup();
+ const html=vm.runInContext("role='Dog owner';activity(data.logs[0])",context);
+ assert.doesNotMatch(html,/data-edit-log|data-delete-log/);
+});
+
