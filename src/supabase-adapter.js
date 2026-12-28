@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { Upload } from 'tus-js-client';
 
 
 
@@ -31,6 +32,48 @@ supabase.auth.onAuthStateChange((event,session)=>{
 if(!recoveryRequested) settleRecovery();
 else setTimeout(settleRecovery,5000);
 window.kennelRecovery={requested:recoveryRequested,expired:callbackExpired,ready:recoveryReady};
+
+const mediaBucket='kennelclub-media';
+const mediaExtensions={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/quicktime':'mov','video/webm':'webm'};
+const storageEndpoint='https://bvzcyirkxgirridoyblr.storage.supabase.co/storage/v1/upload/resumable';
+const publishableKey='sb_publishable_Jbs1il6SVDAsne-Ih3DiZg_t3FshnnZ';
+async function listDogMedia(dog,offset=0){
+  const bucket=supabase.storage.from(mediaBucket);
+  const files=unwrap(await bucket.list(dog,{limit:40,offset,sortBy:{column:'created_at',order:'desc'}}));
+  const paths=files.filter(f=>f.id).map(f=>dog+'/'+f.name);
+  if(!paths.length) return {items:[],next:null};
+  const signed=unwrap(await bucket.createSignedUrls(paths,3600));
+  const items=files.filter(f=>f.id).map((f,i)=>({
+    name:f.name,created:f.created_at,url:signed[i]?.signedUrl||'',
+    video:/[.](mp4|mov|webm)$/.test(f.name)
+  })).filter(f=>f.url);
+  return {items,next:files.length===40?offset+40:null};
+}
+async function uploadDogMedia(dog,file,progress){
+  const ext=mediaExtensions[file.type];
+  if(!ext) throw new Error('Choose a JPEG, PNG, WebP, MP4, MOV or WebM file.');
+  if(!file.size || file.size>52428800) throw new Error('Each file must be 50 MB or smaller.');
+  const path=dog+'/'+crypto.randomUUID()+'.'+ext;
+  if(file.type.startsWith('video/')){
+    const {session}=unwrap(await supabase.auth.getSession());
+    if(!session) throw new Error('Sign in again to upload.');
+    await new Promise((resolve,reject)=>{
+      const upload=new Upload(file,{
+        endpoint:storageEndpoint,retryDelays:[0,1000,3000,5000],
+        headers:{authorization:'Bearer '+session.access_token,apikey:publishableKey},
+        metadata:{bucketName:mediaBucket,objectName:path,contentType:file.type,cacheControl:'3600'},
+        chunkSize:6*1024*1024,uploadDataDuringCreation:true,removeFingerprintOnSuccess:true,
+        onProgress:(sent,total)=>progress?.(Math.round(sent/total*100)),
+        onError:reject,onSuccess:resolve
+      });
+      upload.start();
+    });
+  }else{
+    unwrap(await supabase.storage.from(mediaBucket).upload(path,file,{contentType:file.type,upsert:false}));
+    progress?.(100);
+  }
+  return {ok:true};
+}
 
 function unwrap(result) {
 
@@ -76,6 +119,8 @@ window.kennelApi = async function(path, value) {
 
   const v=value || {};
 
+  if(path==='/api/media-list') return await listDogMedia(v.dog,v.offset||0);
+  if(path==='/api/media-upload') return await uploadDogMedia(v.dog,v.file,v.progress);
   if (path==='/api/session') return { user:await currentUser() };
 
   if(path==='/api/recovery-session'){

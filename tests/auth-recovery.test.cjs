@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const fs=require('node:fs');
 const path=require('node:path');
-const source=fs.readFileSync(path.join(__dirname,'../src/supabase-adapter.js'),'utf8').replace(/^import .*;\s*/m,'');
+const source=fs.readFileSync(path.join(__dirname,'../src/supabase-adapter.js'),'utf8').replace(/^import .*;[ \t]*$/gm,'');
 function setup(hash=''){
   const storage=new Map(), calls=[];
   let listener, user={id:'test-user'};

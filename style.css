@@ -18,3 +18,15 @@
 .autherror{color:#9c3024;font-size:13px}
 .autherror:empty{display:none}
 @media(max-width:760px){ .authpage{grid-template-columns:1fr}.authvisual{min-height:190px;padding:20px;background-position:center 30%}.authcaption{display:none}.authform{padding:30px 20px} }
+
+/* Dog media gallery */
+.media-modal{width:min(760px,100%)}
+.media-form{display:grid;gap:10px;margin:18px 0 22px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.media-form .primary{justify-self:start}
+.media-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.media-item{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.media-item img,.media-item video{display:block;width:100%;height:150px;object-fit:cover;background:#183c30}
+.media-item video{object-fit:contain}
+.media-item figcaption{padding:9px;color:var(--muted);font-size:12px}
+#media-progress:empty{display:none}
+

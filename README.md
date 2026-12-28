@@ -12,6 +12,12 @@ A kennel management site for staff and dog owners. GitHub Pages hosts the static
 
 Codes expire after seven days and work once. Generating a new code replaces the previous one. Each profile can currently be attached to one kennel.
 
+## Dog photos and videos
+
+Open a dog profile and select **Photos & videos**. Owners and assigned kennel staff can upload and view media. Unshared profiles and their media remain private to the owner.
+
+The private Supabase Storage bucket accepts JPEG, PNG, WebP, MP4, MOV and WebM files up to 50 MB each. Videos use resumable uploads. Playback of MOV files depends on the browser and codec. Signed viewing links expire after one hour; reopen the gallery to refresh them.
+
 ## Access model
 
 - Staff see records belonging to their assigned kennel.

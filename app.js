@@ -194,9 +194,54 @@ function dogDetail(id){
 
  let staff=role==='Kennel staff';
 
- modal(d.name,(d.photo?'<img class="detailphoto" src="'+photo(d)+'" alt="Portrait of '+esc(d.name)+'">':'')+badge(d.kennelLinked===false?'Private':d.status)+'<p class="subtitle">'+esc(d.breed)+'</p><div style="margin:12px 0">'+(d.kennelLinked===false?[['Owner',d.owner],['Sharing','Private until shared']]:[['Owner',d.owner],['Kennel',d.kennel||'Unassigned'],['Check-in',fmt(d.start,{month:'short',day:'numeric',year:'numeric'})],['Check-out',fmt(d.end,{month:'short',day:'numeric',year:'numeric'})]]).map(([k,v])=>'<div class="detailrow"><span>'+k+'</span><strong>'+esc(v)+'</strong></div>').join('')+'</div><h3>Care instructions</h3><p class="muted" style="margin-top:6px">'+esc(d.notes||'No instructions added.')+'</p><div class="formactions">'+(staff?'<button class="secondary" data-edit="'+d.id+'">'+icon('edit')+' Edit</button><button class="primary" data-log="'+d.id+'">'+icon('plus')+' Care update</button>'+(d.status!=='Checked out'?'<button class="secondary" data-status="'+d.id+'">'+(d.status==='Booked'?'Check in':'Check out')+'</button>':''):(d.kennelLinked===false?'<button class="primary" data-share="'+d.id+'">Generate share code</button>':'<span class="muted">Attached to kennel</span>'))+'</div>');
+ modal(d.name,(d.photo?'<img class="detailphoto" src="'+photo(d)+'" alt="Portrait of '+esc(d.name)+'">':'')+badge(d.kennelLinked===false?'Private':d.status)+'<p class="subtitle">'+esc(d.breed)+'</p><div style="margin:12px 0">'+(d.kennelLinked===false?[['Owner',d.owner],['Sharing','Private until shared']]:[['Owner',d.owner],['Kennel',d.kennel||'Unassigned'],['Check-in',fmt(d.start,{month:'short',day:'numeric',year:'numeric'})],['Check-out',fmt(d.end,{month:'short',day:'numeric',year:'numeric'})]]).map(([k,v])=>'<div class="detailrow"><span>'+k+'</span><strong>'+esc(v)+'</strong></div>').join('')+'</div><h3>Care instructions</h3><p class="muted" style="margin-top:6px">'+esc(d.notes||'No instructions added.')+'</p><div class="formactions"><button class="secondary" data-gallery="'+d.id+'">Photos &amp; videos</button>'+(staff?'<button class="secondary" data-edit="'+d.id+'">'+icon('edit')+' Edit</button><button class="primary" data-log="'+d.id+'">'+icon('plus')+' Care update</button>'+(d.status!=='Checked out'?'<button class="secondary" data-status="'+d.id+'">'+(d.status==='Booked'?'Check in':'Check out')+'</button>':''):(d.kennelLinked===false?'<button class="primary" data-share="'+d.id+'">Generate share code</button>':'<span class="muted">Attached to kennel</span>'))+'</div>');
 
 }
+
+let galleryState=null;
+async function openDogGallery(id,append=false){
+ const dog=dogBy(id);if(!dog)return;
+ if(!append){
+  galleryState={id,items:[],next:0};
+  modal(dog.name+' · Photos & videos','<div class="media-gallery" data-media-dog="'+esc(id)+'"><p class="muted">Loading gallery…</p></div>');
+  document.querySelector('.modal')?.classList.add('media-modal');
+ }
+ const state=galleryState;
+ try{
+  const result=await api('/api/media-list',{dog:id,offset:append?state.next:0});
+  if(galleryState!==state || !document.querySelector('[data-media-dog="'+id+'"]'))return;
+  state.items=append?state.items.concat(result.items):result.items;state.next=result.next;
+  renderDogGallery(dog,state);
+ }catch(err){
+  const el=document.querySelector('[data-media-dog="'+id+'"]');
+  if(el)el.innerHTML='<p class="autherror">'+esc(err.message)+'</p><button class="secondary" data-gallery="'+esc(id)+'">Try again</button>';
+ }
+}
+function renderDogGallery(dog,state){
+ const el=document.querySelector('[data-media-dog="'+dog.id+'"]');if(!el)return;
+ el.innerHTML='<p class="muted">Visible to the owner and the kennel this dog is attached to.</p>'+
+ '<form id="media-form" data-id="'+esc(dog.id)+'" class="media-form"><label>Add photos or videos<input type="file" name="media" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" multiple required></label><p class="muted smalltext">JPEG, PNG, WebP, MP4, MOV or WebM. Up to 50 MB per file.</p><div id="media-progress" role="status"></div><button class="primary" type="submit">Upload files</button></form>'+
+ (state.items.length?'<div class="media-grid">'+state.items.map((item,i)=>'<figure class="media-item">'+(item.video?'<video controls playsinline preload="metadata" src="'+esc(item.url)+'"></video>':'<img loading="lazy" src="'+esc(item.url)+'" alt="Dog photo">')+'<figcaption>'+esc(item.video?'Video':'Photo')+(item.created?' · '+esc(new Date(item.created).toLocaleDateString()):'')+'</figcaption></figure>').join('')+'</div>':'<p class="muted">No photos or videos yet.</p>')+
+ (state.next!==null?'<button class="secondary" data-media-more="'+esc(dog.id)+'">Load more</button>':'')+
+ '<div class="formactions"><button class="secondary" data-dog="'+esc(dog.id)+'">Back to dog</button></div>';
+}
+document.addEventListener('submit',async e=>{
+ const form=e.target;if(form.id!=='media-form')return;
+ e.preventDefault();
+ const files=Array.from(form.elements.media.files),button=form.querySelector('button[type=submit]'),status=document.getElementById('media-progress');
+ if(!files.length)return;
+ button.disabled=true;let completed=0;
+ try{
+  for(const file of files){
+   await api('/api/media-upload',{dog:form.dataset.id,file,progress:p=>{status.textContent='Uploading '+(completed+1)+' of '+files.length+' · '+p+'%'}});
+   completed++;
+  }
+  toast('Media uploaded.');await openDogGallery(form.dataset.id);
+ }catch(err){
+  status.textContent=(completed?completed+' uploaded. ':'')+err.message;
+  if(completed){form.elements.media.value='';toast('Some files uploaded. Reopen the gallery to view them.')}
+ }finally{button.disabled=false}
+});
 
 function customerDogForm(){
 
@@ -268,6 +313,8 @@ document.addEventListener('click',async e=>{
 
  }
 
+ if(el.dataset.gallery){await openDogGallery(el.dataset.gallery);return}
+ if(el.dataset.mediaMore){await openDogGallery(el.dataset.mediaMore,true);return}
  if(el.dataset.dog){dogDetail(el.dataset.dog);return}
 
  if(el.dataset.share && role==='Dog owner'){await shareDog(el.dataset.share);return}
