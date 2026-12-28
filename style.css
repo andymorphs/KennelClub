@@ -53,3 +53,10 @@
 .attachment-options input[type=checkbox]{width:auto}
 #delete-care-status:empty{display:none}
 
+
+/* Site version footer */
+.site-footer{min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;border-top:1px solid var(--line);background:#fff;color:var(--muted);font-size:12px}
+.shell,.authpage,.authvisual{min-height:calc(100vh - 44px)}
+.sidebar{height:calc(100vh - 44px)}
+
+@media(max-width:760px){.authvisual{min-height:190px}}
