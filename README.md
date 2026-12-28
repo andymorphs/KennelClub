@@ -14,7 +14,7 @@ Codes expire after seven days and work once. Generating a new code replaces the 
 
 ## Dog photos and videos
 
-Open a dog profile and select **Photos & videos**. Owners and assigned kennel staff can upload and view media. Unshared profiles and their media remain private to the owner.
+Staff open a dog profile and select **Photos & videos**. Customers select **Kennel updates** to view the gallery. Assigned kennel staff can upload media updates. Customers can view their dog's updates. Unshared profiles remain private to the owner.
 
 The private Supabase Storage bucket accepts JPEG, PNG, WebP, MP4, MOV and WebM files up to 50 MB each. Videos use resumable uploads. Playback of MOV files depends on the browser and codec. Signed viewing links expire after one hour; reopen the gallery to refresh them.
 
@@ -72,4 +72,5 @@ The migrations in supabase/migrations have been applied to the selected Supabase
 The client uses a publishable Supabase key. Never commit a service-role key, database password, or personal access token. Photos are resized and stored in protected rows. For larger deployments, use private Supabase Storage with matching access policies.
 
 Before production use, verify the complete email and login experience with separate test accounts, configure Auth rate limits and email delivery, and review backup and retention settings.
+
 
