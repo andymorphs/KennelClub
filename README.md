@@ -12,11 +12,11 @@ A kennel management site for staff and dog owners. GitHub Pages hosts the static
 
 Codes expire after seven days and work once. Generating a new code replaces the previous one. Each profile can currently be attached to one kennel.
 
-## Sharing a kennel-created dog with its owner
+## Multiple owners per dog
 
-Staff open the dog profile and select **Share with owner**. Give the one-time code to the owner. The owner signs in to their customer account with the verified email recorded on the dog profile and selects **Enter kennel code** on the dashboard or My dogs.
+Staff can open a dog profile and select **Manage owners**. Enter each owner's email and generate a separate code. The owner signs in with that verified email and selects **Enter sharing code**. Codes expire after seven days and work once.
 
-Codes expire after seven days. Generating a new code replaces the previous one. A dog already linked to its owner does not need another code.
+The primary owner can also use **Manage owners** to invite a co-owner, including for a private dog. Each linked owner can view the dog's profile and care updates. Staff can remove owner access, and the primary owner can remove co-owners. If staff remove the primary owner, the earliest remaining owner becomes primary.
 
 ## Care updates with photos and videos
 

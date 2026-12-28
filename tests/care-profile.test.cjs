@@ -9,7 +9,7 @@ function setup(){
  const document={addEventListener(){},getElementById:id=>id==='overlay'?overlay:null,querySelector:()=>null,querySelectorAll:()=>[]};
  const context=vm.createContext({document,console,Date,setTimeout,clearTimeout});
  vm.runInContext(source,context);
- vm.runInContext("data={dogs:[{id:'dog-1',name:'Biscuit',breed:'Labrador',owner:'Owner',kennel:'1',start:'2026-12-28',end:'2026-12-31',status:'In care',notes:''}],logs:[{id:'log-1',dog:'dog-1',type:'Walk',note:'Enjoyed a walk',at:'2026-12-28T10:00:00Z',media:['dog-1/photo.jpg']}]};",context);
+ vm.runInContext("data={user:{id:'user-a'},dogs:[{primaryOwnerId:'user-a',id:'dog-1',name:'Biscuit',breed:'Labrador',owner:'Owner',kennel:'1',start:'2026-12-28',end:'2026-12-31',status:'In care',notes:''}],logs:[{id:'log-1',dog:'dog-1',type:'Walk',note:'Enjoyed a walk',at:'2026-12-28T10:00:00Z',media:['dog-1/photo.jpg']}]};",context);
  return {context,overlay};
 }
 test('staff profile offers media capture and shows recent care',()=>{
@@ -47,3 +47,11 @@ test('customers cannot see edit or delete controls',()=>{
  assert.doesNotMatch(html,/data-edit-log|data-delete-log/);
 });
 
+
+test('primary owners can manage co-owners while secondary owners cannot',()=>{
+ const {context,overlay}=setup();
+ vm.runInContext("role='Dog owner';dogDetail('dog-1')",context);
+ assert.match(overlay.innerHTML,/Manage owners/);
+ vm.runInContext("data.user.id='user-b';dogDetail('dog-1')",context);
+ assert.doesNotMatch(overlay.innerHTML,/Manage owners/);
+});

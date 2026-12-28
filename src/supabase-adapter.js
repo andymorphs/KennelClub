@@ -87,7 +87,7 @@ function dogFromRow(d) {
 
   return { id:d.id, name:d.name, breed:d.breed, owner:d.owner, ownerEmail:d.owner_email,
 
-    kennelLinked:d.kennel_linked, ownerLinked:!!d.owner_user_id, kennel:d.kennel, start:d.start_date, end:d.end_date, status:d.status, notes:d.notes, photo:d.photo };
+    kennelLinked:d.kennel_linked, ownerLinked:!!d.owner_user_id, primaryOwnerId:d.owner_user_id, kennel:d.kennel, start:d.start_date, end:d.end_date, status:d.status, notes:d.notes, photo:d.photo };
 
 }
 
@@ -120,8 +120,16 @@ window.kennelApi = async function(path, value) {
   const v=value || {};
 
   if(path==='/api/create-owner-code'){
-    const code=unwrap(await supabase.rpc('kc_create_owner_code',{p_dog:v.id}));
+    const code=unwrap(await supabase.rpc('kc_create_owner_code',{p_dog:v.id,p_email:v.email}));
     return {code};
+  }
+  if(path==='/api/dog-owners'){
+    const owners=unwrap(await supabase.rpc('kc_list_dog_owners',{p_dog:v.id}));
+    return {owners};
+  }
+  if(path==='/api/remove-dog-owner'){
+    unwrap(await supabase.rpc('kc_remove_dog_owner',{p_dog:v.id,p_user:v.user}));
+    return {ok:true};
   }
   if(path==='/api/claim-dog'){
     const id=unwrap(await supabase.rpc('kc_claim_dog',{p_code:v.code}));
