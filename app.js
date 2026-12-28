@@ -176,13 +176,22 @@ function logPage(){
 }
 
 function customersPage(){
-
- const owners=[...new Set(data.dogs.map(d=>d.ownerEmail))];
-
- return heading('Customers','Attach a customer’s dog using their shared code.',btn('Attach with code','log','attach-dog'))+'<div class="tablewrap"><table><thead><tr><th>Customer</th><th>Email</th><th>Dogs</th><th></th></tr></thead><tbody>'+owners.map(email=>{let ds=data.dogs.filter(d=>d.ownerEmail===email);return '<tr><td><strong>'+esc(ds[0].owner)+'</strong></td><td>'+esc(email)+'</td><td>'+ds.map(d=>esc(d.name)).join(', ')+'</td><td><button class="link" data-invite="'+esc(email)+'">Create invitation '+icon('arrow')+'</button></td></tr>'}).join('')+'</tbody></table></div>';
-
+ const customers=data.customers||[];
+ return heading('Customers','Manage your kennel’s customers and linked dogs.',
+  '<div class="formactions">'+btn('Attach with code','log','attach-dog','secondary')+btn('Add customer','plus','add-customer')+'</div>')+
+  (customers.length?'<div class="tablewrap"><table><thead><tr><th>Customer</th><th>Email</th><th>Dogs</th><th></th></tr></thead><tbody>'+
+   customers.map(c=>'<tr><td><strong>'+esc(c.name)+'</strong></td><td>'+esc(c.email)+'</td><td>'+((c.dogs||[]).map(esc).join(', ')||'—')+
+    '</td><td><button class="link" data-invite="'+esc(c.email)+'">Create invitation '+icon('arrow')+'</button></td></tr>').join('')+
+   '</tbody></table></div>':'<div class="empty">No customers yet. Add a customer or attach a dog to get started.</div>');
 }
 
+function addCustomerForm(){
+ modal('Add customer','<p class="muted">Add a contact to this kennel’s directory. You can invite them or attach their dog later.</p>'+
+  '<form id="add-customer-form"><div class="formgrid" style="margin-top:16px"><label>Customer name<input name="name" required maxlength="80"></label>'+
+  '<label>Email address<input name="email" type="email" required maxlength="254"></label></div>'+
+  '<div class="formactions"><button type="button" class="secondary" data-action="close">Cancel</button>'+
+  '<button type="submit" class="primary">Save customer</button></div></form>');
+}
 function settingsPage(){return heading('Settings','Manage your kennel workspace.')+'<section class="panel"><h2>Workspace details</h2><form id="settings-form" class="formgrid" style="margin-top:16px"><label>Kennel name<input name="name" required value="'+esc(data.name)+'" '+(role!=='Kennel staff'?'disabled':'')+'></label>'+(role==='Kennel staff'?'<div><button class="primary" type="submit">Save settings</button></div>':'')+'</form><p class="muted smalltext" style="margin-top:16px">Changes are saved to the kennel database.</p></section>'}
 
 let careSaveInProgress=false;
@@ -495,6 +504,7 @@ document.addEventListener('click',async e=>{
   case 'clear-care-filter':careDogFilter='';render();break;
 
   case 'add-dog':if(role==='Kennel staff')dogForm();break;
+  case 'add-customer':if(role==='Kennel staff')addCustomerForm();break;
 
   case 'add-customer-dog':if(role==='Dog owner')customerDogForm();break;
   case 'claim-dog':if(role==='Dog owner')claimDogForm();break;
@@ -557,7 +567,7 @@ async function resizePhoto(file){
 
 document.addEventListener('submit',async e=>{
 
- let f=e.target;if(!['dog-form','log-form','settings-form','customer-dog-form','attach-form','claim-dog-form'].includes(f.id))return;
+ let f=e.target;if(!['dog-form','log-form','settings-form','customer-dog-form','attach-form','claim-dog-form','add-customer-form'].includes(f.id))return;
 
  e.preventDefault();let v=Object.fromEntries(new FormData(f));
 
@@ -565,7 +575,9 @@ document.addEventListener('submit',async e=>{
 
  try{
 
-  if(f.id==='claim-dog-form'){
+  if(f.id==='add-customer-form'){
+   await change('/api/add-customer',v,'Customer added to your kennel.');
+  }else if(f.id==='claim-dog-form'){
    if(await change('/api/claim-dog',v,'Dog added to your account.')){page='My dogs';render()}
   }else if(f.id==='customer-dog-form'){
 

@@ -119,6 +119,10 @@ window.kennelApi = async function(path, value) {
 
   const v=value || {};
 
+  if(path==='/api/add-customer'){
+    unwrap(await supabase.rpc('kc_add_customer',{p_name:v.name,p_email:v.email}));
+    return {ok:true};
+  }
   if(path==='/api/detach-dog'){
     unwrap(await supabase.rpc('kc_detach_dog',{p_dog:v.id}));
     return {ok:true};
@@ -326,14 +330,15 @@ window.kennelApi = async function(path, value) {
 
     if (!user?.role) throw new Error('This account has no kennel access.');
 
-    const [dogs,logs,settings,records]=await Promise.all([
+    const [dogs,logs,settings,records,customers]=await Promise.all([
 
       supabase.from('kc_dogs').select('*').order('name'),
 
       supabase.from('kc_logs').select('*,kc_log_media(object_path)').order('created_at',{ascending:false}),
 
       supabase.rpc('kc_kennel_name'),
-      supabase.from('kc_owner_records').select('*').order('created_at',{ascending:false})
+      supabase.from('kc_owner_records').select('*').order('created_at',{ascending:false}),
+      user.role==='staff'?supabase.rpc('kc_list_customers'):Promise.resolve({data:[],error:null})
 
     ]);
 
@@ -341,7 +346,7 @@ window.kennelApi = async function(path, value) {
 
       logs:unwrap(logs).map(l=>({id:l.id,dog:l.dog_id,type:l.type,note:l.note,at:l.created_at,media:(l.kc_log_media||[]).map(m=>m.object_path)})),
 
-      records:unwrap(records), name:unwrap(settings) };
+      records:unwrap(records), customers:unwrap(customers), name:unwrap(settings) };
 
   }
 
