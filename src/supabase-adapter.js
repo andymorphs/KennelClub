@@ -87,7 +87,7 @@ function dogFromRow(d) {
 
   return { id:d.id, name:d.name, breed:d.breed, owner:d.owner, ownerEmail:d.owner_email,
 
-    kennelLinked:d.kennel_linked, kennel:d.kennel, start:d.start_date, end:d.end_date, status:d.status, notes:d.notes, photo:d.photo };
+    kennelLinked:d.kennel_linked, ownerLinked:!!d.owner_user_id, kennel:d.kennel, start:d.start_date, end:d.end_date, status:d.status, notes:d.notes, photo:d.photo };
 
 }
 
@@ -119,6 +119,15 @@ window.kennelApi = async function(path, value) {
 
   const v=value || {};
 
+  if(path==='/api/create-owner-code'){
+    const code=unwrap(await supabase.rpc('kc_create_owner_code',{p_dog:v.id}));
+    return {code};
+  }
+  if(path==='/api/claim-dog'){
+    const id=unwrap(await supabase.rpc('kc_claim_dog',{p_code:v.code}));
+    if(!id)throw new Error('Code invalid, expired, already used, or issued for a different email. Please try again later.');
+    return {id};
+  }
   if(path==='/api/media-sign'){
     const paths=Array.from(new Set(v.paths||[]));
     if(paths.length>100) throw new Error('Too many attachments.');

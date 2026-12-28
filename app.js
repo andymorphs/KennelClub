@@ -147,7 +147,7 @@ function overview(){
 
  const todayLogs=logs.filter(l=>new Date(l.at).toDateString()===new Date().toDateString());
 
- return heading(role==='Kennel staff'?'Kennel overview':'My dog dashboard',role==='Kennel staff'?'A live look at your dogs, stays, and daily care.':'Follow your dog’s stay and latest care updates.',role==='Kennel staff'?btn('Add dog','plus','add-dog'):btn('Add my dog','plus','add-customer-dog'),new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}))+
+ return heading(role==='Kennel staff'?'Kennel overview':'My dog dashboard',role==='Kennel staff'?'A live look at your dogs, stays, and daily care.':'Follow your dog’s stay and latest care updates.',role==='Kennel staff'?btn('Add dog','plus','add-dog'):'<div class="formactions">'+btn('Enter kennel code','log','claim-dog','secondary')+btn('Add my dog','plus','add-customer-dog')+'</div>',new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}))+
 
  (role==='Dog owner'?ownerPicker():'')+
 
@@ -161,7 +161,7 @@ function overview(){
 
 function ownerPicker(){return ''}
 
-function dogsPage(){return heading('Dogs','Manage profiles and see each dog’s care details.',role==='Kennel staff'?btn('Add dog','plus','add-dog'):'')+(role==='Dog owner'?ownerPicker():'')+'<div class="toolbar"><input class="search" id="dog-search" placeholder="Search dogs, breeds or owners" value="'+esc(query)+'"><select class="field" id="dog-filter">'+['All','In care','Booked','Checked out'].map(s=>'<option '+(filter===s?'selected':'')+'>'+s+'</option>').join('')+'</select></div><div id="dog-results" class="doggrid">'+dogResults()+'</div>'}
+function dogsPage(){return heading('Dogs','Manage profiles and see each dog’s care details.',role==='Kennel staff'?btn('Add dog','plus','add-dog'):'<div class="formactions">'+btn('Enter kennel code','log','claim-dog','secondary')+btn('Add my dog','plus','add-customer-dog')+'</div>')+(role==='Dog owner'?ownerPicker():'')+'<div class="toolbar"><input class="search" id="dog-search" placeholder="Search dogs, breeds or owners" value="'+esc(query)+'"><select class="field" id="dog-filter">'+['All','In care','Booked','Checked out'].map(s=>'<option '+(filter===s?'selected':'')+'>'+s+'</option>').join('')+'</select></div><div id="dog-results" class="doggrid">'+dogResults()+'</div>'}
 
 function dogResults(){let list=visibleDogs().filter(d=>(filter==='All'||d.status===filter)&&[d.name,d.breed,d.owner].join(' ').toLowerCase().includes(query.toLowerCase()));return list.map(dogCard).join('')||'<div class="empty">No matching dogs.</div>'}
 
@@ -234,7 +234,7 @@ function dogDetail(id){
    (recent.map(activity).join('')||'<p class="muted smalltext">No care updates yet.</p>')+
    (recent.length?'<button class="link" data-care-dog="'+esc(id)+'">View all updates</button>':'')+'</section>';
 
- modal(d.name,(d.photo?'<img class="detailphoto" src="'+photo(d)+'" alt="Portrait of '+esc(d.name)+'">':'')+badge(d.kennelLinked===false?'Private':d.status)+'<p class="subtitle">'+esc(d.breed)+'</p><div style="margin:12px 0">'+(d.kennelLinked===false?[['Owner',d.owner],['Sharing','Private until shared']]:[['Owner',d.owner],['Kennel',d.kennel||'Unassigned'],['Check-in',fmt(d.start,{month:'short',day:'numeric',year:'numeric'})],['Check-out',fmt(d.end,{month:'short',day:'numeric',year:'numeric'})]]).map(([k,v])=>'<div class="detailrow"><span>'+k+'</span><strong>'+esc(v)+'</strong></div>').join('')+'</div><h3>Care instructions</h3><p class="muted" style="margin-top:6px">'+esc(d.notes||'No instructions added.')+'</p>'+updates+'<div class="formactions"><button class="secondary" '+(staff?'data-gallery="'+d.id+'">Photos &amp; videos':'data-care-dog="'+d.id+'">Kennel updates')+'</button>'+(staff?'<button class="secondary" data-add-media="'+d.id+'">Add photos or videos</button><button class="secondary" data-edit="'+d.id+'">'+icon('edit')+' Edit</button><button class="primary" data-log="'+d.id+'">'+icon('plus')+' Care update</button>'+(d.status!=='Checked out'?'<button class="secondary" data-status="'+d.id+'">'+(d.status==='Booked'?'Check in':'Check out')+'</button>':''):(d.kennelLinked===false?'<button class="primary" data-share="'+d.id+'">Generate share code</button>':'<span class="muted">Attached to kennel</span>'))+'</div>');
+ modal(d.name,(d.photo?'<img class="detailphoto" src="'+photo(d)+'" alt="Portrait of '+esc(d.name)+'">':'')+badge(d.kennelLinked===false?'Private':d.status)+'<p class="subtitle">'+esc(d.breed)+'</p><div style="margin:12px 0">'+(d.kennelLinked===false?[['Owner',d.owner],['Sharing','Private until shared']]:[['Owner',d.owner],['Kennel',d.kennel||'Unassigned'],['Check-in',fmt(d.start,{month:'short',day:'numeric',year:'numeric'})],['Check-out',fmt(d.end,{month:'short',day:'numeric',year:'numeric'})]]).map(([k,v])=>'<div class="detailrow"><span>'+k+'</span><strong>'+esc(v)+'</strong></div>').join('')+'</div><h3>Care instructions</h3><p class="muted" style="margin-top:6px">'+esc(d.notes||'No instructions added.')+'</p>'+updates+'<div class="formactions"><button class="secondary" '+(staff?'data-gallery="'+d.id+'">Photos &amp; videos':'data-care-dog="'+d.id+'">Kennel updates')+'</button>'+(staff?(d.ownerLinked?'':'<button class="secondary" data-share-owner="'+d.id+'">Share with owner</button>')+'<button class="secondary" data-add-media="'+d.id+'">Add photos or videos</button><button class="secondary" data-edit="'+d.id+'">'+icon('edit')+' Edit</button><button class="primary" data-log="'+d.id+'">'+icon('plus')+' Care update</button>'+(d.status!=='Checked out'?'<button class="secondary" data-status="'+d.id+'">'+(d.status==='Booked'?'Check in':'Check out')+'</button>':''):(d.kennelLinked===false?'<button class="primary" data-share="'+d.id+'">Generate share code</button>':'<span class="muted">Attached to kennel</span>'))+'</div>');
  hydrateCareMedia();
 
 }
@@ -265,6 +265,21 @@ function renderDogGallery(dog,state){
  (state.items.length?'<div class="media-grid">'+state.items.map((item,i)=>'<figure class="media-item">'+(item.video?'<video controls playsinline preload="metadata" src="'+esc(item.url)+'"></video>':'<img loading="lazy" src="'+esc(item.url)+'" alt="Dog photo">')+'<figcaption>'+esc(item.video?'Video':'Photo')+(item.created?' · '+esc(new Date(item.created).toLocaleDateString()):'')+'</figcaption></figure>').join('')+'</div>':'<p class="muted">No photos or videos yet.</p>')+
  (state.next!==null?'<button class="secondary" data-media-more="'+esc(dog.id)+'">Load more</button>':'')+
  '<div class="formactions"><button class="secondary" data-dog="'+esc(dog.id)+'">Back to dog</button></div>';
+}
+async function shareWithOwner(id){
+ const dog=dogBy(id);if(!dog)return;
+ try{
+  const {code}=await api('/api/create-owner-code',{id});
+  modal('Share with owner','<p class="muted">Give this code to '+esc(dog.owner)+'. They must sign in with the verified email '+esc(dog.ownerEmail)+' and select Enter kennel code.</p>'+
+    '<div class="formgrid" style="margin-top:16px"><label>Owner code<input id="share-code" readonly value="'+esc(code)+'"></label></div>'+
+    '<p class="muted smalltext">The code expires in 7 days and can be used once. Generating a new code replaces the old one.</p>'+
+    '<div class="formactions"><button class="primary" data-action="copy-share">Copy code</button></div>');
+ }catch(err){toast(err.message)}
+}
+function claimDogForm(){
+ modal('Enter kennel code','<p class="muted">Enter the code your kennel gave you. Use the same email address the kennel has for you.</p>'+
+  '<form id="claim-dog-form"><div class="formgrid" style="margin-top:16px"><label>Kennel code<input name="code" required maxlength="30" autocomplete="off" placeholder="XXXXX-XXXXX-XXXXX-XXXXX"></label></div>'+
+  '<div class="formactions"><button type="button" class="secondary" data-action="close">Cancel</button><button class="primary" type="submit">Add shared dog</button></div></form>');
 }
 function customerDogForm(){
 
@@ -404,6 +419,7 @@ document.addEventListener('click',async e=>{
 
  }
 
+ if(el.dataset.shareOwner && role==='Kennel staff'){await shareWithOwner(el.dataset.shareOwner);return}
  if(el.dataset.addMedia && role==='Kennel staff'){
   logForm(el.dataset.addMedia);
   document.querySelector('#log-form input[name=media]')?.click();return;
@@ -439,6 +455,7 @@ document.addEventListener('click',async e=>{
   case 'add-dog':if(role==='Kennel staff')dogForm();break;
 
   case 'add-customer-dog':if(role==='Dog owner')customerDogForm();break;
+  case 'claim-dog':if(role==='Dog owner')claimDogForm();break;
 
   case 'attach-dog':if(role==='Kennel staff')attachDogForm();break;
 
@@ -498,7 +515,7 @@ async function resizePhoto(file){
 
 document.addEventListener('submit',async e=>{
 
- let f=e.target;if(!['dog-form','log-form','settings-form','customer-dog-form','attach-form'].includes(f.id))return;
+ let f=e.target;if(!['dog-form','log-form','settings-form','customer-dog-form','attach-form','claim-dog-form'].includes(f.id))return;
 
  e.preventDefault();let v=Object.fromEntries(new FormData(f));
 
@@ -506,7 +523,9 @@ document.addEventListener('submit',async e=>{
 
  try{
 
-  if(f.id==='customer-dog-form'){
+  if(f.id==='claim-dog-form'){
+   if(await change('/api/claim-dog',v,'Dog added to your account.')){page='My dogs';render()}
+  }else if(f.id==='customer-dog-form'){
 
    if(v.upload?.size){try{v.photo=await resizePhoto(v.upload)}catch{toast('Unable to read that image. Try a JPG or PNG.');return}}
 
