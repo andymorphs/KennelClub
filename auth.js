@@ -1,6 +1,9 @@
 async function api(path,payload) { return window.kennelApi(path,payload); }
-function invitationToken() { return new URL(location.href).searchParams.get('invite'); }
+function invitationToken() {
+ return new URL(location.href).searchParams.get('invite') || localStorage.getItem('kc_pending_invite');
+}
 function cleanInvitation() {
+ localStorage.removeItem('kc_pending_invite');
  const url=new URL(location.href);url.searchParams.delete('invite');url.searchParams.delete('code');
  history.replaceState(null,'',url.pathname+url.search+url.hash);
 }
@@ -11,10 +14,11 @@ function authScreen(mode='login',message='') {
  '<label>Email address<input name="email" type="email" autocomplete="email" required></label><label>Password<input name="password" type="password" autocomplete="'+(signup?'new-password':'current-password')+'" '+(signup?'minlength="12"':'')+' maxlength="128" required></label>'+
  (signup?'<p class="muted smalltext">Use at least 12 characters.</p>':'')+
  '<div id="auth-error" class="autherror" role="alert">'+esc(message)+'</div><button class="primary" type="submit">'+(signup?'Create owner account':'Sign in')+'</button></form>'+
- (invite?'<button class="link" data-auth="'+(signup?'login':'signup')+'" style="margin-top:16px">'+(signup?'Already have an account? Sign in':'Create an invited account')+' '+icon('arrow')+'</button>':'')+'</div></div></div>';
+ (invite?'<button class="link" data-auth="'+(signup?'login':'signup')+'" style="margin-top:16px">'+(signup?'Already have an account? Sign in':'Create an invited account')+' '+icon('arrow')+'</button><button class="link" data-cancel-invite style="margin-top:10px">Cancel invitation</button>':'')+'</div></div></div>';
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-auth]');if(b)authScreen(b.dataset.auth);
+ if(e.target.closest('[data-cancel-invite]')){cleanInvitation();authScreen('login')}
 });
 document.addEventListener('submit',async e=>{
  const f=e.target;if(f.id!=='auth-form')return;
@@ -23,6 +27,7 @@ document.addEventListener('submit',async e=>{
  try{
   if(mode==='signup'){
    v.token=invitationToken();
+   localStorage.setItem('kc_pending_invite',v.token);
    const result=await api('/api/signup',v);
    if(result.pending){authScreen('login','Check your email to confirm your account, then return to this invitation.');return}
   }else await api('/api/login',v);

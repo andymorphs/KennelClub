@@ -38,7 +38,7 @@ Open http://127.0.0.1:3000. The app connects to the configured Supabase project.
 
 The workflow in `.github/workflows/pages.yml` builds and deploys on pushes to main. In repository Settings → Pages, choose **GitHub Actions** as the source. Pages availability for private repositories depends on the GitHub plan.
 
-In Supabase Authentication → URL Configuration, set the Site URL to the deployed Pages URL and allow its callback URL including the invitation query string. For this repository the base URL is https://andymorphs.github.io/KennelClub/ . Configure a narrowly scoped redirect allowlist for that path. Add the local preview URL if needed. Keep email confirmation enabled and configure a production SMTP provider for reliable invitation and verification emails.
+The Pages callback https://andymorphs.github.io/KennelClub/ is in the Supabase Auth redirect allowlist. Email confirmation uses PKCE, so open the confirmation link in the same browser used to sign up. The invitation is retained in that browser until accepted. Add the local preview URL separately if needed. Keep email confirmation enabled and configure a production SMTP provider for reliable verification emails.
 
 ## Database
 

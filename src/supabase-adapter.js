@@ -34,7 +34,7 @@ window.kennelApi = async function(path, value) {
     return { ok:true };
   }
   if (path==='/api/signup') {
-    const url=new URL(location.href); url.hash=''; url.search=''; url.searchParams.set('invite',v.token);
+    const url=new URL(location.href); url.hash=''; url.search='';
     const result=unwrap(await supabase.auth.signUp({ email:v.email, password:v.password,
       options:{ emailRedirectTo:url.href, data:{ display_name:v.name } } }));
     return { pending:!result.session };
